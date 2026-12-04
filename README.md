@@ -1,7 +1,10 @@
 # Black Lantern Corps
 
 An addon for [In Brightest Day](https://github.com/amblelabs/in-brightest-day) that adds the Black Lantern Corps.
-It does not change In Brightest Day's code; it hooks in with mixins, so the base mod can be updated separately.
+This Addon adds more content to the Corps.
+
+DISCLAIMER: AI was used in the making of this addon, NO AI ASSETS WERE USED. I am a firm believer that AI Art is not acceptable and should not be used in a public space. AI was used to help code.
+Most of the code was copied from IBD like powers and .
 
 ## Requirements
 
@@ -15,6 +18,3 @@ It does not change In Brightest Day's code; it hooks in with mixins, so the base
 3. Put both jars (plus In Brightest Day's requirements) in your `mods` folder.
 
 ## Notes
-
-- Blocks, items and powers use the addon's own `blacklantern:` ids. Worlds made with the old fork version will lose those blocks and items.
-- Settings live in their own config, `blacklantern/server`, separate from In Brightest Day's.
