@@ -10,3 +10,7 @@ Most of the code was copied from IBD like powers and .
 
 - Minecraft 26.3, Fabric Loader 0.19.5+, Fabric API
 - In Brightest Day and its own requirements (Player Animation Library, Fabric Language Kotlin, Fzzy Config)
+
+#GUIDE
+
+- Soon
