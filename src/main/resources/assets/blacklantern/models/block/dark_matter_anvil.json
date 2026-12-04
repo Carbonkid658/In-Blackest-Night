@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_anvil",
+  "textures": {
+    "particle": "blacklantern:block/dark_matter_anvil",
+    "body": "blacklantern:block/dark_matter_anvil",
+    "top": "blacklantern:block/dark_matter_anvil_top"
+  }
+}

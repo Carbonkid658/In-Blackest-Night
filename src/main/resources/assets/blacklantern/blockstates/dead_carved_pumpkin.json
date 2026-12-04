@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "blacklantern:block/dead_carved_pumpkin"
+    },
+    "facing=east": {
+      "model": "blacklantern:block/dead_carved_pumpkin",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "blacklantern:block/dead_carved_pumpkin",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "blacklantern:block/dead_carved_pumpkin",
+      "y": 270
+    }
+  }
+}

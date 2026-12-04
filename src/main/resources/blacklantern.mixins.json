@@ -1,0 +1,45 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.amble.blacklantern.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AnimalMixin",
+    "ArmedRingPowerMixin",
+    "BatteryFrameMaterialMixin",
+    "BrightestDayAttachmentsMixin",
+    "CentralPowerBatteryInvoker",
+    "CentralPowerBatteryMixin",
+    "ConstructDismissalMixin",
+    "CorpsCapsMixin",
+    "CorpsSynergyMixin",
+    "CrystalManagerInvoker",
+    "EmotionSourcesAccessor",
+    "EmotionSourcesMixin",
+    "EntityMixin",
+    "LanternCorpsMixin",
+    "LivingEntityMixin",
+    "MilestonesInvoker",
+    "MobMixin",
+    "RedHeartMixin",
+    "RingLoyaltyAccessor",
+    "RingOffersInvoker",
+    "RingOffersMixin",
+    "RingPowerMixin",
+    "RingRanksMixin",
+    "ScanRingPowerMixin",
+    "SpectrumForgeBlockMixin",
+    "SpectrumMetersMixin",
+    "StopBeamC2SPayloadMixin",
+    "TriggerMixin"
+  ],
+  "client": [
+    "client.EntityRendererMixin",
+    "client.LivingEntityRendererMixin",
+    "client.PowerWheelMixin",
+    "client.SpectrumScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

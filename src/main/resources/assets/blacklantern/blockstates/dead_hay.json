@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "blacklantern:block/dead_hay_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "blacklantern:block/dead_hay"
+    },
+    "axis=z": {
+      "model": "blacklantern:block/dead_hay_horizontal",
+      "x": 90
+    }
+  }
+}

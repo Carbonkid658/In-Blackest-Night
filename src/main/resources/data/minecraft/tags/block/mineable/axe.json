@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "blacklantern:dead_log",
+    "blacklantern:stripped_dead_log",
+    "blacklantern:dead_planks",
+    "blacklantern:dead_melon",
+    "blacklantern:dead_pumpkin",
+    "blacklantern:dead_carved_pumpkin",
+    "blacklantern:dead_jack_o_lantern",
+    "blacklantern:dead_plank_stairs",
+    "blacklantern:dead_plank_slab",
+    "blacklantern:dead_plank_fence"
+  ]
+}

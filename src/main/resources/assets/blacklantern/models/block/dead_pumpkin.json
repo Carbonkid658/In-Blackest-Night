@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "blacklantern:block/dead_pumpkin_top",
+    "side": "blacklantern:block/dead_pumpkin_side"
+  }
+}

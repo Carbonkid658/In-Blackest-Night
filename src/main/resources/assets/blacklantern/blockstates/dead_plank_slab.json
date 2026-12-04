@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "blacklantern:block/dead_plank_slab"
+    },
+    "type=double": {
+      "model": "blacklantern:block/dead_planks"
+    },
+    "type=top": {
+      "model": "blacklantern:block/dead_plank_slab_top"
+    }
+  }
+}

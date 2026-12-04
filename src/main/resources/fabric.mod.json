@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "blacklantern",
+	"version": "${1.5}",
+	"name": "In Blackest Night",
+	"description": "A  Brightest Day addon that brings the Black Lantern Corps to life, or should i say death.",
+	"authors": [
+		"Carbonkid658"
+
+	],
+	"license": "LGPL-3.0",
+	"icon": "assets/blacklantern/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.amble.blacklantern.BlackLantern"
+		],
+		"client": [
+			"dev.amble.blacklantern.client.BlackLanternClient"
+		],
+		"jei_mod_plugin": [
+			"dev.amble.blacklantern.client.BlackLanternJeiPlugin"
+		]
+	},
+	"mixins": [
+		"blacklantern.mixins.json"
+	],
+	"suggests": {
+		"jei": "*"
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"brightestday": "*"
+	}
+}

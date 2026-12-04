@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "blacklantern:block/dead_pumpkin_face_off",
+    "side": "blacklantern:block/dead_pumpkin_side",
+    "top": "blacklantern:block/dead_pumpkin_top"
+  }
+}

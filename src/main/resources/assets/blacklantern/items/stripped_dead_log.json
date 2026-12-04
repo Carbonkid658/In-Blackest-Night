@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "blacklantern:block/stripped_dead_log"
+  }
+}
