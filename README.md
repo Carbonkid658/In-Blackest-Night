@@ -10,11 +10,3 @@ Most of the code was copied from IBD like powers and .
 
 - Minecraft 26.3, Fabric Loader 0.19.5+, Fabric API
 - In Brightest Day and its own requirements (Player Animation Library, Fabric Language Kotlin, Fzzy Config)
-
-## Building
-
-1. Build In Brightest Day (`gradlew build` in its repo) and copy its jar from `build/libs` into this project's `libs` folder.
-2. Run `gradlew build` here. The addon jar is in `build/libs`.
-3. Put both jars (plus In Brightest Day's requirements) in your `mods` folder.
-
-## Notes
