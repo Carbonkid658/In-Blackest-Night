@@ -40,7 +40,14 @@ public final class BlackBlocks {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, itemProperties.setId(itemKey).useBlockDescriptionPrefix()));
         return block;
+
+
+
     }
+    public static final Block DARK_MATTER_BLOCK = registerBlockWithItem("dark_matter_block",
+            properties -> new Block(properties.strength(5.0F, 6.0F).requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL).mapColor(MapColor.COLOR_BLACK)),
+            new Item.Properties());
 
     public static void init() {}
 

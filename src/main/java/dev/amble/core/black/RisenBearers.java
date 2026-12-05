@@ -11,8 +11,20 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import dev.amble.core.networking.payloads.s2c.ChainBoltS2CPayload;
+import dev.amble.core.networking.payloads.s2c.DiscS2CPayload;
+import dev.amble.core.networking.payloads.s2c.NovaS2CPayload;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -40,6 +52,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -81,6 +95,35 @@ public final class RisenBearers {
     private static final Map<UUID, Risen> RISEN = new HashMap<>();
     private static final Map<UUID, Risen> PUPPETS = new HashMap<>();
 
+    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Gear snapshot taken just before a player dies, because their inventory is already dropped by AFTER_DEATH. */
+    private record Gear(Map<EquipmentSlot, ItemStack> armor, ItemStack weapon, double damage) {}
+    private static final Map<UUID, Gear> GEAR = new HashMap<>();
+
+    private static final int DISC_ID_BASE = 1 << 29;
+    private static final double DISC_SPEED = 1.1;
+    private static final int DISC_LIFE = 40;
+    private static int nextDisc;
+
+    private static final class Disc {
+        final int id;
+        final Mob body;
+        final LivingEntity target;
+        final int color;
+        Vec3 pos;
+        int age;
+
+        Disc(int id, Mob body, LivingEntity target, int color, Vec3 pos) {
+            this.id = id;
+            this.body = body;
+            this.target = target;
+            this.color = color;
+            this.pos = pos;
+        }
+    }
+
+    private static final List<Disc> DISCS = new ArrayList<>();
+
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(RisenBearers::tick);
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
@@ -90,6 +133,10 @@ public final class RisenBearers {
             if (entity.level() instanceof ServerLevel level && risen.body.isAlive()) risen.body.hurtServer(level, source, amount);
             return false;
         });
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (entity instanceof ServerPlayer player && PowerRingItem.getWornCorps(player).isEmpty()) GEAR.put(player.getUUID(), snapshot(player));
+            return true;
+        });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity.entityTags().contains(PUPPET_TAG) && !PUPPETS.containsKey(entity.getUUID())) entity.discard();
         });
@@ -97,6 +144,8 @@ public final class RisenBearers {
             for (Risen risen : new ArrayList<>(RISEN.values())) risen.puppet.discard();
             RISEN.clear();
             PUPPETS.clear();
+            GEAR.clear();
+            DISCS.clear();
         });
     }
 
@@ -113,6 +162,7 @@ public final class RisenBearers {
         if (RingRanks.rank(owner, LanternCorps.BLACK) < RingRanks.MAX_RANK || owner.level() != slain.level()) return;
         LanternCorps corps = PowerRingItem.getWornCorps(slain).orElse(null);
         if (corps == LanternCorps.BLACK || corps == LanternCorps.WHITE) return;
+        Gear gear = GEAR.remove(slain.getUUID());
         String slot = corps == null ? RINGLESS : corps.getSerializedName();
         long same = RISEN.values().stream().filter(old -> old.owner.equals(owner.getUUID()) && old.slot.equals(slot)).count();
         int limit = slot.equals(RINGLESS) ? MAX_RINGLESS : 1;
@@ -140,6 +190,7 @@ public final class RisenBearers {
         int color = corps == null ? LanternCorps.BLACK.color() : corps.color();
         puppet.setCustomName(Component.translatable("entity.brightestday.risen", slain.getScoreboardName()).withColor(color));
         puppet.setCustomNameVisible(true);
+        if (corps == null && gear != null) equip(body, puppet, gear);
         if (!level.addFreshEntity(body)) return;
         if (!level.addFreshEntity(puppet)) {
             body.discard();
@@ -158,6 +209,7 @@ public final class RisenBearers {
     }
 
     private static void tick(MinecraftServer server) {
+        if (!DISCS.isEmpty()) tickDiscs();
         if (RISEN.isEmpty()) return;
         for (Risen risen : new ArrayList<>(RISEN.values())) {
             Mob body = risen.body;
@@ -211,13 +263,13 @@ public final class RisenBearers {
                 for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(RED_RANGE), BlackLanterns::wearsBlack)) {
                     player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, RED_TICKS, 0));
                 }
-                level.sendParticles(new DustParticleOptions(color, 1.5F), body.getX(), body.getY(1.0), body.getZ(), 30, RED_RANGE / 3, 0.5, RED_RANGE / 3, 0.0);
+                send(body, new NovaS2CPayload(body.position().add(0.0, 1.0, 0.0), (float) RED_RANGE, color));
                 level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.6F, 1.4F);
                 yield true;
             }
             case YELLOW -> {
                 if (target == null || body.distanceTo(target) > WHIP_RANGE) yield false;
-                beam(level, body, target, color);
+                bolt(risen, target, true, color);
                 target.hurtServer(level, level.damageSources().mobAttack(body), WHIP_DAMAGE);
                 target.push(body.position().subtract(target.position()).normalize().scale(0.6));
                 target.needsSync = true;
@@ -225,8 +277,7 @@ public final class RisenBearers {
             }
             case GREEN -> {
                 if (target == null || body.distanceTo(target) > DISC_RANGE || !body.hasLineOfSight(target)) yield false;
-                beam(level, body, target, color);
-                target.hurtServer(level, level.damageSources().mobAttack(body), DISC_DAMAGE);
+                throwDisc(risen, target, color);
                 level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 0.6F, 1.4F);
                 yield true;
             }
@@ -235,7 +286,8 @@ public final class RisenBearers {
                 for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(HOPE_RANGE),
                         player -> BlackLanterns.wearsBlack(player) && player.getHealth() < player.getMaxHealth())) {
                     player.heal(HOPE_HEAL);
-                    beam(level, body, player, color);
+                    bolt(risen, player, false, color);
+                    send(body, new NovaS2CPayload(player.position().add(0.0, 1.0, 0.0), 1.5F, color));
                     healed = true;
                 }
                 yield healed;
@@ -252,7 +304,7 @@ public final class RisenBearers {
             }
             case STAR_SAPPHIRE -> {
                 if (target == null || body.distanceTo(target) > PRISON_RANGE || CrystalManager.isEncased(target)) yield false;
-                beam(level, body, target, color);
+                bolt(risen, target, false, color);
                 CrystalManagerInvoker.blacklantern$encase(target, color);
                 yield true;
             }
@@ -274,22 +326,96 @@ public final class RisenBearers {
     }
 
     private static void blink(ServerLevel level, Mob body, Vec3 to, int color) {
-        level.sendParticles(new DustParticleOptions(color, 1.4F), body.getX(), body.getY(1.0), body.getZ(), 20, 0.3, 0.6, 0.3, 0.0);
+        send(body, new NovaS2CPayload(body.position().add(0.0, 1.0, 0.0), 2.0F, color));
         body.getNavigation().stop();
         body.teleportTo(to.x, to.y, to.z);
-        level.sendParticles(new DustParticleOptions(color, 1.4F), to.x, to.y + 1.0, to.z, 20, 0.3, 0.6, 0.3, 0.0);
+        send(body, new NovaS2CPayload(to.add(0.0, 1.0, 0.0), 2.0F, color));
         level.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.6F, 0.8F);
     }
 
-    private static void beam(ServerLevel level, LivingEntity from, LivingEntity to, int color) {
-        Vec3 start = from.getEyePosition().subtract(0.0, 0.3, 0.0);
-        Vec3 path = to.position().add(0.0, to.getBbHeight() * 0.5, 0.0).subtract(start);
-        int steps = Math.max(1, (int) (path.length() * 2));
-        DustParticleOptions dust = new DustParticleOptions(color, 1.0F);
-        for (int i = 1; i <= steps; i++) {
-            Vec3 at = start.add(path.scale(i / (double) steps));
-            level.sendParticles(dust, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+    /** Sends a ring visual to everyone who can see the risen body. */
+    private static void send(Entity anchor, CustomPacketPayload payload) {
+        for (ServerPlayer player : PlayerLookup.tracking(anchor)) ServerPlayNetworking.send(player, payload);
+    }
+
+    /** IBD's chain-bolt arc, drawn from the puppet's chest. A non-player shooter makes the client start at the first point. */
+    private static void bolt(Risen risen, LivingEntity to, boolean struck, int color) {
+        Vec3 start = risen.puppet.getEyePosition().subtract(0.0, 0.4, 0.0);
+        Vec3 end = to.position().add(0.0, to.getBbHeight() * 0.5, 0.0);
+        send(risen.body, new ChainBoltS2CPayload(risen.puppet.getId(), List.of(start, end), struck, color));
+    }
+
+    private static void throwDisc(Risen risen, LivingEntity target, int color) {
+        Vec3 start = risen.puppet.getEyePosition().subtract(0.0, 0.4, 0.0);
+        DISCS.add(new Disc(DISC_ID_BASE + (nextDisc++ & 0xFFFFFF), risen.body, target, color, start));
+    }
+
+    private static void tickDiscs() {
+        for (Iterator<Disc> it = DISCS.iterator(); it.hasNext(); ) {
+            Disc disc = it.next();
+            Vec3 aim = disc.target.position().add(0.0, disc.target.getBbHeight() * 0.5, 0.0);
+            Vec3 path = aim.subtract(disc.pos);
+            boolean gone = !disc.target.isAlive() || disc.target.level() != disc.body.level() || ++disc.age > DISC_LIFE;
+            boolean hit = !gone && path.length() <= DISC_SPEED;
+            Vec3 dir = path.lengthSqr() < 1.0E-6 ? Vec3.ZERO : path.normalize();
+            disc.pos = hit ? aim : disc.pos.add(dir.scale(DISC_SPEED));
+            send(disc.body, new DiscS2CPayload(disc.id, disc.color, disc.pos, dir, !(hit || gone)));
+            if (hit && disc.body.level() instanceof ServerLevel level) {
+                disc.target.hurtServer(level, level.damageSources().mobAttack(disc.body), DISC_DAMAGE);
+            }
+            if (hit || gone) it.remove();
         }
+    }
+
+    private static Gear snapshot(ServerPlayer player) {
+        Map<EquipmentSlot, ItemStack> armor = new HashMap<>();
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty()) armor.put(slot, stack.copy());
+        }
+        ItemStack best = ItemStack.EMPTY;
+        double bestDamage = 0.0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.isEmpty()) continue;
+            double damage = sum(stack, EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE);
+            if (damage > bestDamage) {
+                bestDamage = damage;
+                best = stack.copyWithCount(1);
+            }
+        }
+        return new Gear(armor, best, bestDamage);
+    }
+
+    private static double sum(ItemStack stack, EquipmentSlot slot, Holder<Attribute> attribute) {
+        double[] total = {0.0};
+        stack.forEachModifier(slot, (holder, modifier) -> {
+            if (holder.equals(attribute) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) total[0] += modifier.amount();
+        });
+        return total[0];
+    }
+
+    /**
+     * The puppet wears copies of the gear so it shows; the invisible body gets the stats instead of the items,
+     * because invisible mobs still render armour and held items and could drop them.
+     */
+    private static void equip(Mob body, Mannequin puppet, Gear gear) {
+        double armor = 0.0;
+        double toughness = 0.0;
+        for (Map.Entry<EquipmentSlot, ItemStack> entry : gear.armor().entrySet()) {
+            puppet.setItemSlot(entry.getKey(), entry.getValue().copy());
+            armor += sum(entry.getValue(), entry.getKey(), Attributes.ARMOR);
+            toughness += sum(entry.getValue(), entry.getKey(), Attributes.ARMOR_TOUGHNESS);
+        }
+        if (!gear.weapon().isEmpty()) puppet.setItemSlot(EquipmentSlot.MAINHAND, gear.weapon().copy());
+        raise(body.getAttribute(Attributes.ARMOR), armor);
+        raise(body.getAttribute(Attributes.ARMOR_TOUGHNESS), toughness);
+        // Players hit for 1 + weapon damage; keep the husk's own punch if it is stronger.
+        raise(body.getAttribute(Attributes.ATTACK_DAMAGE), 1.0 + gear.damage());
+    }
+
+    private static void raise(@Nullable AttributeInstance attribute, double value) {
+        if (attribute != null && value > attribute.getBaseValue()) attribute.setBaseValue(value);
     }
 
     private RisenBearers() {}

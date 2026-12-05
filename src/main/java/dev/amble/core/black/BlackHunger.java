@@ -61,7 +61,7 @@ public final class BlackHunger {
         HOPE(Emotion.HOPE, 3, 2),
         COMPASSION(Emotion.COMPASSION, 2, 3),
         LOVE(Emotion.LOVE, 3, 2),
-        LANTERNS(null, 3, 5);
+        LANTERNS(null, 10, 5);
 
         final @Nullable Emotion emotion;
         final int cap;

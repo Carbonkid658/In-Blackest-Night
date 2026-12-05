@@ -25,9 +25,9 @@ public class BlackLanternConfig extends Config {
     public int blackFeedIntervalTicks = 100;
     public boolean blackFeedDrains = false;
     @ValidatedInt.Restrict(min = 0, max = 1000)
-    public int blackMobKillCharge = 100;
+    public int blackMobKillCharge = 500;
     @ValidatedInt.Restrict(min = 0, max = 5000)
-    public int blackPlayerKillCharge = 500;
+    public int blackPlayerKillCharge = 1000;
     @ValidatedInt.Restrict(min = 1, max = 500)
     public int blackPaidMobKills = 50;
     @ValidatedInt.Restrict(min = 0, max = 3600)
