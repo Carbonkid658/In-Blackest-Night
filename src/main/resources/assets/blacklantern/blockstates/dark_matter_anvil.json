@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "blacklantern:block/dark_matter_anvil" },
+    "facing=east": { "model": "blacklantern:block/dark_matter_anvil", "y": 90 },
+    "facing=south": { "model": "blacklantern:block/dark_matter_anvil", "y": 180 },
+    "facing=west": { "model": "blacklantern:block/dark_matter_anvil", "y": 270 }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "blacklantern:block/black_battery_core"
+  }
+}

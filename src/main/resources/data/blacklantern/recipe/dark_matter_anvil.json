@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": "blacklantern:dark_matter_ingot",
+    "B": "minecraft:polished_blackstone"
+  },
+  "pattern": [
+    "DDD",
+    " D ",
+    "BBB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "blacklantern:dark_matter_anvil"
+  }
+}
