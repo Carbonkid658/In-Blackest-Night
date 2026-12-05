@@ -44,7 +44,7 @@ public class BlackLanternConfig extends Config {
     @ValidatedInt.Restrict(min = 0, max = 100)
     public int riseUpkeepPerMinion = 1;
     @ValidatedInt.Restrict(min = 0, max = 5000)
-    public int heartRipCost = 100;
+    public int heartRipCost = 120;
     @ValidatedInt.Restrict(min = 0, max = 5000)
     public int heartRipRefund = 550;
     @ValidatedInt.Restrict(min = 0, max = 1200)
