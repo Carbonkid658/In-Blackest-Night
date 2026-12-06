@@ -26,6 +26,7 @@ import java.util.UUID;
 public final class Shroud {
     public static final String COOLDOWN = "shroud";
     private static final int HITS = 3;
+    private static final int EMPOWERED_HITS = 2;
     private static final int DURATION_TICKS = 120;
     private static final int COOLDOWN_TICKS = 300;
 
@@ -52,7 +53,9 @@ public final class Shroud {
     }
 
     public static void raise(ServerPlayer player) {
-        CLOAKS.put(player.getUUID(), new Cloak(player.level().getGameTime() + DURATION_TICKS));
+        Cloak cloak = new Cloak(player.level().getGameTime() + DURATION_TICKS);
+        if (BlackSouls.empowered(player)) cloak.hits += EMPOWERED_HITS;
+        CLOAKS.put(player.getUUID(), cloak);
         ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(1.0), player.getZ(), 30, 0.6, 0.9, 0.6, 0.02);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2F, 0.5F);

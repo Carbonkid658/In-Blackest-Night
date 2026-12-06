@@ -62,6 +62,8 @@ public final class RisenBearers {
     private static final String RINGLESS = "none";
     private static final int MAX_RINGLESS = 3;
     private static final int POWER_INTERVAL = 120;
+    /** The Star Sapphire crystal prison waits 5 seconds longer than the other Risen powers. */
+    private static final int PRISON_INTERVAL = POWER_INTERVAL + 100;
     private static final double RED_RANGE = 8.0;
     private static final int RED_TICKS = 160;
     private static final double WHIP_RANGE = 8.0;
@@ -223,7 +225,7 @@ public final class RisenBearers {
             if (risen.corps == LanternCorps.ORANGE && server.getTickCount() % 20 == 0) hoard(risen, owner);
             long now = body.level().getGameTime();
             if (now < risen.readyAt) continue;
-            if (power(risen, owner)) risen.readyAt = now + POWER_INTERVAL;
+            if (power(risen, owner)) risen.readyAt = now + (risen.corps == LanternCorps.STAR_SAPPHIRE ? PRISON_INTERVAL : POWER_INTERVAL);
         }
     }
 

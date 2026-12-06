@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.core.black.BlackSouls;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.blacklantern.network.AreaScanS2CPayload;
@@ -28,6 +29,7 @@ public class AreaScanConstruct extends ConstructRingPower {
     private static final int CHARGE_TICKS = 10;
     private static final int COOLDOWN_TICKS = 300;
     private static final double RADIUS = 24.0;
+    private static final double EMPOWERED_RADIUS = 36.0;
     private static final int GLOW_TICKS = 200;
     private static final int MAX_MARKED = 512;
 
@@ -54,8 +56,9 @@ public class AreaScanConstruct extends ConstructRingPower {
         ServerLevel level = player.level();
         List<Integer> ids = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
-        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(RADIUS),
-                entity -> entity instanceof LivingEntity && entity.distanceToSqr(player) <= RADIUS * RADIUS)) {
+        double radius = BlackSouls.empowered(player) ? EMPOWERED_RADIUS : RADIUS;
+        for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(radius),
+                entity -> entity instanceof LivingEntity && entity.distanceToSqr(player) <= radius * radius)) {
             if (ids.size() >= MAX_MARKED) break;
             int glow = EmotionalSight.glow(player, entity);
             if (glow < 0) continue;

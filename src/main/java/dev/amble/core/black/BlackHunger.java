@@ -61,7 +61,7 @@ public final class BlackHunger {
         HOPE(Emotion.HOPE, 3, 2),
         COMPASSION(Emotion.COMPASSION, 2, 3),
         LOVE(Emotion.LOVE, 3, 2),
-        LANTERNS(null, 10, 5);
+        LANTERNS(null, 3, 5);
 
         final @Nullable Emotion emotion;
         final int cap;
@@ -83,6 +83,7 @@ public final class BlackHunger {
     private static final Set<UUID> FASTING = new HashSet<>();
     private static final Map<UUID, List<Fed>> FEEDING = new HashMap<>();
     private static final int AURA_INTERVAL = 10;
+    private static final double AURA_VIEW = 48.0;
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(BlackHunger::tick);
@@ -280,8 +281,13 @@ public final class BlackHunger {
             for (Fed source : fed) {
                 Entity entity = source.entity();
                 if (!entity.isAlive() || !(entity.level() instanceof ServerLevel level)) continue;
-                level.sendParticles(new DustParticleOptions(source.color(), 1.0F), entity.getX(), entity.getY(0.6), entity.getZ(),
-                        3, entity.getBbWidth() * 0.4, entity.getBbHeight() * 0.3, entity.getBbWidth() * 0.4, 0.0);
+                DustParticleOptions dust = new DustParticleOptions(source.color(), 1.0F);
+                // Only Black Lanterns can see who is being fed on.
+                for (ServerPlayer viewer : level.players()) {
+                    if (!BlackLanterns.wearsBlack(viewer) || viewer.distanceToSqr(entity) > AURA_VIEW * AURA_VIEW) continue;
+                    level.sendParticles(viewer, dust, false, false, entity.getX(), entity.getY(0.6), entity.getZ(),
+                            3, entity.getBbWidth() * 0.4, entity.getBbHeight() * 0.3, entity.getBbWidth() * 0.4, 0.0);
+                }
             }
         }
     }

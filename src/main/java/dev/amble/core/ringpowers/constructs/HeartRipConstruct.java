@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.core.black.BlackSouls;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.blacklantern.BlackTriggers;
@@ -38,6 +39,7 @@ public class HeartRipConstruct extends ConstructRingPower {
     private static final int CHARGE_TICKS = 8;
     private static final double RANGE = 4.5;
     private static final float EXECUTE_BELOW = 0.25F;
+    private static final float EXECUTE_BELOW_EMPOWERED = 0.35F;
     private static final float DAMAGE = 8.0F;
     private static final int WITHER_TICKS = 40;
     private static final int WITHER_AMPLIFIER = 1;
@@ -84,8 +86,8 @@ public class HeartRipConstruct extends ConstructRingPower {
         level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5F, 1.4F);
 
         if (victim instanceof Player target) {
-            RingTargets.strike(level, victim, RingDamage.source(level, player), DAMAGE);
-            victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER), player);
+            RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
+            victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
             ItemStack ring = PowerRingItem.getWornRing(target);
             int stolen = Math.round(PowerRingItem.getRingPower(ring) * PLAYER_DRAIN);
             if (stolen > 0 && !target.hasInfiniteMaterials()) {
@@ -96,14 +98,14 @@ public class HeartRipConstruct extends ConstructRingPower {
             return;
         }
 
-        if (victim.getHealth() < victim.getMaxHealth() * EXECUTE_BELOW) {
+        if (victim.getHealth() < victim.getMaxHealth() * (BlackSouls.empowered(player) ? EXECUTE_BELOW_EMPOWERED : EXECUTE_BELOW)) {
             victim.hurtServer(level, level.damageSources().source(HEART_RIPPED, player), Float.MAX_VALUE);
             level.sendParticles(new DustParticleOptions(0x111111, 2.0F), victim.getX(), victim.getY(0.6), victim.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
             BlackLanterns.fuel(player, config.heartRipRefund);
             RingRanks.fire(player, BlackTriggers.HEART_RIP, Milestone.Context.of(victim));
             return;
         }
-        RingTargets.strike(level, victim, RingDamage.source(level, player), DAMAGE);
-        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER), player);
+        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
+        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
     }
 }

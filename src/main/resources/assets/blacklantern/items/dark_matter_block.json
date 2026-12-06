@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "blacklantern:block/dark_matter_block",
+    "model": {
+      "type": "minecraft:end_cube",
+      "effect": "gateway"
+    }
+  }
+}

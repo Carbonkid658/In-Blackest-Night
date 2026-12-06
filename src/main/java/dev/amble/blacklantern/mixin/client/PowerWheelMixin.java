@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -56,8 +57,25 @@ public abstract class PowerWheelMixin {
             Constructor<?> constructor = group.getDeclaredConstructor(String.class, Item.class, List.class);
             constructor.setAccessible(true);
             Object black = constructor.newInstance("construct_group.brightestday.black", BlackItems.DEATH_TAB,
-                    List.of("rise", "life_drain", "death_bolt", "heart_rip", "shroud", "area_scan", "ring_swarm"));
-            List<Object> groups = new ArrayList<>(GROUPS);
+                    List.of("rise", "life_drain", "death_bolt", "heart_rip", "shroud", "ring_swarm"));
+            Method key = group.getDeclaredMethod("key");
+            Method icon = group.getDeclaredMethod("icon");
+            Method members = group.getDeclaredMethod("members");
+            key.setAccessible(true);
+            icon.setAccessible(true);
+            members.setAccessible(true);
+            List<Object> groups = new ArrayList<>();
+            for (Object existing : GROUPS) {
+                if ("construct_group.brightestday.utility".equals(key.invoke(existing))) {
+                    // Area Scan sits in the utility (tool) group, right after Ore Probe.
+                    @SuppressWarnings("unchecked")
+                    List<String> names = new ArrayList<>((List<String>) members.invoke(existing));
+                    int at = names.indexOf("ore_probe");
+                    names.add(at < 0 ? names.size() : at + 1, "area_scan");
+                    existing = constructor.newInstance(key.invoke(existing), icon.invoke(existing), List.copyOf(names));
+                }
+                groups.add(existing);
+            }
             groups.add(black);
             GROUPS = List.copyOf(groups);
         } catch (ReflectiveOperationException e) {

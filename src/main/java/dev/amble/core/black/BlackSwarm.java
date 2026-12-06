@@ -223,8 +223,8 @@ public final class BlackSwarm {
         if (hit != null) {
             dart.position = hit.getBoundingBox().getCenter();
             Vec3 push = dart.velocity.normalize().scale(config.swarmKnockback).add(0.0, LIFT, 0.0);
-            ProjectileTargeting.strike(owner, hit, config.swarmDamage, push);
-            hit.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, 0), owner);
+            ProjectileTargeting.strike(owner, hit, BlackSouls.damage(owner, config.swarmDamage), push);
+            hit.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(owner, 0)), owner);
             level.sendParticles(ParticleTypes.SQUID_INK, dart.position.x, dart.position.y, dart.position.z, 6, 0.2, 0.2, 0.2, 0.02);
             pop(level, dart.position);
             return true;

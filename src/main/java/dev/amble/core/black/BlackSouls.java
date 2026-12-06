@@ -69,6 +69,24 @@ public final class BlackSouls {
         });
     }
 
+    /** At or above this many souls the base Black powers are empowered (half the meter). */
+    public static final int EMPOWER = MAX / 2;
+    public static final float EMPOWERED_DAMAGE = 1.5F;
+
+    /** Whether the bearer's soul meter is at least half full, which buffs the base Black powers (not the borrowed ones). */
+    public static boolean empowered(Player player) {
+        return get(player) >= EMPOWER && BlackLanterns.wearsBlack(player);
+    }
+
+    public static float damage(Player player, float base) {
+        return empowered(player) ? base * EMPOWERED_DAMAGE : base;
+    }
+
+    /** Wither amplifier for a base Black power: one level higher while empowered. */
+    public static int wither(Player player, int base) {
+        return empowered(player) ? base + 1 : base;
+    }
+
     public static int get(Player player) {
         return player.getAttachedOrElse(SOULS, 0);
     }

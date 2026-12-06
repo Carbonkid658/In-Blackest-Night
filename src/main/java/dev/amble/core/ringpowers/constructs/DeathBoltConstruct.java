@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.core.black.BlackSouls;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.black.BlackCooldowns;
 import dev.amble.core.black.BlackThralls;
@@ -77,7 +78,7 @@ public class DeathBoltConstruct extends ConstructRingPower {
         level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.8F, 0.6F);
         if (hit == null || !(hit.getEntity() instanceof LivingEntity victim) || !RingTargets.isTarget(player, victim)) return;
 
-        RingTargets.strike(level, victim, RingDamage.source(level, player), DAMAGE);
+        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
         victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER), player);
         level.sendParticles(ParticleTypes.SQUID_INK, victim.getX(), victim.getY(0.6), victim.getZ(), 10, 0.2, 0.3, 0.2, 0.03);
     }

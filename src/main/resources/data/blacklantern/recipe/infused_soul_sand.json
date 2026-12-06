@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:soul_sand",
+    "minecraft:sculk"
+  ],
+  "result": {
+    "count": 1,
+    "id": "blacklantern:infused_soul_sand"
+  }
+}

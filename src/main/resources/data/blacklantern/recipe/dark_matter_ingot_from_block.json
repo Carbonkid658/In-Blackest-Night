@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "blacklantern:dark_matter_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "blacklantern:dark_matter_ingot"
+  }
+}

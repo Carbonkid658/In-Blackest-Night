@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "blacklantern:black_battery_core",
-    "blacklantern:dark_matter_anvil"
+    "blacklantern:dark_matter_anvil",
+    "blacklantern:dark_matter_block"
   ]
 }

@@ -114,8 +114,8 @@ public final class LifeDrain {
 
             ServerLevel level = player.level();
             float before = target.getHealth();
-            RingTargets.strike(level, target, RingDamage.source(level, player), DAMAGE);
-            target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER), player);
+            RingTargets.strike(level, target, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
             float dealt = Math.max(0.0F, before - target.getHealth());
             level.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.6), target.getZ(), 3, 0.2, 0.3, 0.2, 0.01);
             if (target instanceof Player bearer) {

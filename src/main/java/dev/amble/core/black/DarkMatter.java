@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biomes;
@@ -37,7 +36,7 @@ public final class DarkMatter {
     public static void consumed(ItemEntity item) {
         if (!(item.level() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         ItemStack stack = item.getItem();
-        if (!stack.is(Items.SCULK) || !(item.getOwner() instanceof ServerPlayer thrower) || thrower.level() != level) return;
+        if (!stack.is(BlackBlocks.INFUSED_SOUL_SAND.asItem()) || !(item.getOwner() instanceof ServerPlayer thrower) || thrower.level() != level) return;
         if (Math.hypot(thrower.getX() - item.getX(), thrower.getZ() - item.getZ()) > CATCH_RANGE) return;
 
         int per = Math.max(1, BlackLanternConfig.get().blackSculkPerShard);

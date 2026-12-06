@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "blacklantern:dark_matter_anvil"
+    "blacklantern:dark_matter_anvil",
+    "blacklantern:dark_matter_block"
   ]
 }

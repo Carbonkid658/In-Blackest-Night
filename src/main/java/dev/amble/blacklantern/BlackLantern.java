@@ -47,9 +47,11 @@ public class BlackLantern implements ModInitializer {
                         output.accept(ring);
                         output.accept(BlackBlocks.BLACK_BATTERY_CORE);
                         output.accept(BlackBlocks.DARK_MATTER_ANVIL);
+                        output.accept(BlackBlocks.INFUSED_SOUL_SAND);
                         output.accept(BlackItems.DARK_MATTER_SHARD);
                         output.accept(BlackItems.DARK_MATTER);
                         output.accept(BlackItems.DARK_MATTER_INGOT);
+                        output.accept(BlackBlocks.DARK_MATTER_BLOCK);
                     })
                     .build());
 

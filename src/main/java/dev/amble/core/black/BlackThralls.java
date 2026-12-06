@@ -129,8 +129,11 @@ public final class BlackThralls {
         return b != null && b.owner.equals(first.getUUID());
     }
 
+    /** Extra minions a Black Lantern can hold while their soul meter is at least half full. */
+    private static final int EMPOWERED_EXTRA = 2;
+
     public static int cap(Player player) {
-        return PER_RANK * RingRanks.rank(player, LanternCorps.BLACK);
+        return PER_RANK * RingRanks.rank(player, LanternCorps.BLACK) + (BlackSouls.empowered(player) ? EMPOWERED_EXTRA : 0);
     }
 
     public static int count(Player player) {
