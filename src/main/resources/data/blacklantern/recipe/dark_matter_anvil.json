@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "D": "blacklantern:dark_matter_ingot",
-    "B": "minecraft:polished_blackstone"
+    "B": "blacklantern:dark_matter_ingot",
+    "D": "blacklantern:dark_matter_block"
   },
   "pattern": [
     "DDD",
-    " D ",
+    " B ",
     "BBB"
   ],
   "result": {

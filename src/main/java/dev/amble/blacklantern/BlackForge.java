@@ -1,9 +1,11 @@
 package dev.amble.blacklantern;
 
+import com.jcraft.jorbis.Block;
 import dev.amble.core.BrightestDayComponents;
 import dev.amble.core.BrightestDayItems;
 import dev.amble.core.forge.ForgeRecipe;
 import dev.amble.core.ringpowers.LanternCorps;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -15,7 +17,7 @@ public final class BlackForge {
         return List.of(
                 new ForgeRecipe("ring", List.of(new ItemStack(BlackItems.DARK_MATTER_INGOT, 2), new ItemStack(Items.WITHER_SKELETON_SKULL), new ItemStack(Items.BONE_BLOCK, 4)), 0,
                         player -> List.of(ring())),
-                new ForgeRecipe("core", List.of(new ItemStack(BlackItems.DARK_MATTER_INGOT, 4), new ItemStack(Items.WITHER_SKELETON_SKULL), new ItemStack(Items.NETHERITE_INGOT, 2)), 0,
+                new ForgeRecipe("core", List.of(new ItemStack(BlackBlocks.DARK_MATTER_BLOCK, 2), new ItemStack(Items.WITHER_SKELETON_SKULL), new ItemStack(Items.NETHERITE_INGOT, 2)), 0,
                         player -> List.of(new ItemStack(BlackBlocks.BLACK_BATTERY_CORE))));
     }
 
