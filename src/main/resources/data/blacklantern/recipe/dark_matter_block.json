@@ -5,9 +5,8 @@
     "I": "blacklantern:dark_matter_ingot"
   },
   "pattern": [
-    "III",
-    "III",
-    "III"
+    "II",
+    "II"
   ],
   "result": {
     "count": 1,

@@ -12,6 +12,7 @@
     "CentralPowerBatteryMixin",
     "ConstructDismissalMixin",
     "CorpsCapsMixin",
+    "CorpsMimicryMixin",
     "CorpsSynergyMixin",
     "CrystalManagerInvoker",
     "EmotionSourcesAccessor",
@@ -36,6 +37,7 @@
   "client": [
     "client.AreaScanGlowMixin",
     "client.AreaScanMinecraftMixin",
+    "client.ConstructMountRenderingMixin",
     "client.EntityRendererMixin",
     "client.LivingEntityRendererMixin",
     "client.PowerWheelMixin",

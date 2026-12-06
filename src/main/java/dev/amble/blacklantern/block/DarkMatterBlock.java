@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
+/** Block of Dark Matter. Drawn by {@code DarkMatterBlockRenderer} with the End Gateway shader instead of a block model. */
 public class DarkMatterBlock extends BaseEntityBlock {
     public DarkMatterBlock(BlockBehaviour.Properties properties) {
         super(properties);

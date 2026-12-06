@@ -39,8 +39,8 @@ public final class BlackSouls {
     public static final int AWAKEN = 30;
     private static final int PER_KILL = 10;
     private static final int PER_PLAYER_KILL = 25;
-    private static final int DRAIN_PER_SECOND = 2;
-    private static final int FIRE_COST = 2;
+    private static final int DRAIN_PER_SECOND = 1;
+    private static final int FIRE_COST = 1;
     private static final long IDLE_TICKS = 20L * 60L * 5L;
 
     public static final AttachmentType<Integer> SOULS =
@@ -54,8 +54,8 @@ public final class BlackSouls {
     private static final Set<UUID> AWAKE = new HashSet<>();
 
     private static final List<RingPower<?>> BORROWED = List.of(RingPowerRegistry.PIERCING_LANCE,RingPowerRegistry.BLAST, RingPowerRegistry.CHAIN_BOLT, RingPowerRegistry.BOOMERANG_DISC, RingPowerRegistry.RAPID_BARRAGE,
-            RingPowerRegistry.NOVA_BURST, RingPowerRegistry.GROUND_SLAM, RingPowerRegistry.SENTRY_TURRET, RingPowerRegistry.ENTITY_SHIELD, RingPowerRegistry.AREA_SHIELD,
-            RingPowerRegistry.DRILL);
+            RingPowerRegistry.NOVA_BURST, RingPowerRegistry.GROUND_SLAM, RingPowerRegistry.AREA_SHIELD,
+            RingPowerRegistry.DRILL, RingPowerRegistry.CONSTRUCT_HORSE, RingPowerRegistry.TOOL_FORGE, RingPowerRegistry.HAND);
 
     public static List<RingPower<?>> borrowed() {
         return BORROWED;

@@ -1,12 +1,18 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "building",
-  "ingredients": [
-    "minecraft:soul_sand",
-    "minecraft:sculk"
+  "key": {
+    "I": "minecraft:iron_chain",
+    "C": "minecraft:sculk_catalyst",
+    "S": "minecraft:soul_sand"
+  },
+  "pattern": [
+    " I ",
+    "SCS",
+    " I "
   ],
   "result": {
-    "count": 1,
+    "count": 4,
     "id": "blacklantern:infused_soul_sand"
   }
 }

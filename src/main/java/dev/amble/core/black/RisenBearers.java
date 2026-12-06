@@ -16,6 +16,15 @@ import dev.amble.core.networking.payloads.s2c.DiscS2CPayload;
 import dev.amble.core.networking.payloads.s2c.NovaS2CPayload;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.amble.blacklantern.BlackLantern;
+import io.netty.buffer.ByteBuf;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -99,7 +108,56 @@ public final class RisenBearers {
 
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** Gear snapshot taken just before a player dies, because their inventory is already dropped by AFTER_DEATH. */
-    private record Gear(Map<EquipmentSlot, ItemStack> armor, ItemStack weapon, double damage) {}
+    /** Armour in {@link #ARMOR} order (head, chest, legs, feet; empty stacks for bare slots), the strongest weapon and its damage. */
+    public record Gear(List<ItemStack> armor, ItemStack weapon, double damage) {
+        public static final Gear NONE = new Gear(List.of(), ItemStack.EMPTY, 0.0);
+        public static final Codec<Gear> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ItemStack.OPTIONAL_CODEC.listOf().fieldOf("armor").forGetter(Gear::armor),
+                ItemStack.OPTIONAL_CODEC.fieldOf("weapon").forGetter(Gear::weapon),
+                Codec.DOUBLE.fieldOf("damage").forGetter(Gear::damage)
+        ).apply(i, Gear::new));
+    }
+
+    /**
+     * A slain player's soul held in the Black ring until it is summoned with the Rise power.
+     * Only the name and corps are synced to the client (for the Rise size label); the gear stays on the server.
+     */
+    public record StoredSoul(String name, String corps, Gear gear) {
+        public static final Codec<StoredSoul> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("name").forGetter(StoredSoul::name),
+                Codec.STRING.fieldOf("corps").forGetter(StoredSoul::corps),
+                Gear.CODEC.optionalFieldOf("gear", Gear.NONE).forGetter(StoredSoul::gear)
+        ).apply(i, StoredSoul::new));
+        public static final StreamCodec<ByteBuf, StoredSoul> SYNC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, StoredSoul::name,
+                ByteBufCodecs.STRING_UTF8, StoredSoul::corps,
+                (name, corps) -> new StoredSoul(name, corps, Gear.NONE));
+
+        public @Nullable LanternCorps lanternCorps() {
+            for (LanternCorps value : LanternCorps.values()) if (value.getSerializedName().equals(this.corps)) return value;
+            return null;
+        }
+
+        /** The player's name in their ring's colour (grey when they wore no ring). */
+        public Component label() {
+            LanternCorps value = lanternCorps();
+            return Component.literal(this.name).withColor(value == null ? RINGLESS_COLOR : value.color());
+        }
+    }
+
+    public static final int MAX_STORED = 9;
+    private static final int RINGLESS_COLOR = 0xAAAAAA;
+    public static final AttachmentType<List<StoredSoul>> STORED =
+            AttachmentRegistry.<List<StoredSoul>>builder()
+                    .initializer(List::of)
+                    .persistent(StoredSoul.CODEC.listOf())
+                    .syncWith(StoredSoul.SYNC.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.targetOnly())
+                    .buildAndRegister(BlackLantern.id("stored_souls"));
+
+    public static List<StoredSoul> stored(Player player) {
+        return player.getAttachedOrElse(STORED, List.of());
+    }
+
     private static final Map<UUID, Gear> GEAR = new HashMap<>();
 
     private static final int DISC_ID_BASE = 1 << 29;
@@ -160,11 +218,34 @@ public final class RisenBearers {
         return PUPPETS.containsKey(entity.getUUID());
     }
 
+    /** A Black Lantern at max rank killed a player: their soul is stored in the ring, to be summoned later with Rise. */
     public static void rise(ServerPlayer owner, ServerPlayer slain) {
-        if (RingRanks.rank(owner, LanternCorps.BLACK) < RingRanks.MAX_RANK || owner.level() != slain.level()) return;
+        if (RingRanks.rank(owner, LanternCorps.BLACK) < RingRanks.MAX_RANK) return;
         LanternCorps corps = PowerRingItem.getWornCorps(slain).orElse(null);
         if (corps == LanternCorps.BLACK || corps == LanternCorps.WHITE) return;
         Gear gear = GEAR.remove(slain.getUUID());
+        StoredSoul soul = new StoredSoul(slain.getScoreboardName(), corps == null ? RINGLESS : corps.getSerializedName(),
+                corps == null && gear != null ? gear : Gear.NONE);
+
+        List<StoredSoul> souls = new ArrayList<>(stored(owner));
+        souls.removeIf(old -> old.name().equals(soul.name()));
+        souls.add(soul);
+        while (souls.size() > MAX_STORED) souls.removeFirst();
+        owner.setAttached(STORED, List.copyOf(souls));
+
+        ServerLevel level = owner.level();
+        Vec3 at = slain.position();
+        if (slain.level() == level) level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 1.0, at.z, 20, 0.3, 0.8, 0.3, 0.03);
+        level.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
+        owner.sendSystemMessage(Component.translatable("message.blacklantern.risen.stored", soul.label()).withColor(BlackColors.TEXT));
+    }
+
+    /** Summons the stored soul at the given index beside the owner. Returns false if there is no such soul. */
+    public static boolean summon(ServerPlayer owner, int index) {
+        List<StoredSoul> souls = new ArrayList<>(stored(owner));
+        if (index < 0 || index >= souls.size()) return false;
+        StoredSoul soul = souls.get(index);
+        LanternCorps corps = soul.lanternCorps();
         String slot = corps == null ? RINGLESS : corps.getSerializedName();
         long same = RISEN.values().stream().filter(old -> old.owner.equals(owner.getUUID()) && old.slot.equals(slot)).count();
         int limit = slot.equals(RINGLESS) ? MAX_RINGLESS : 1;
@@ -177,26 +258,27 @@ public final class RisenBearers {
         }
 
         ServerLevel level = owner.level();
-        Vec3 at = slain.position();
+        Vec3 look = owner.getLookAngle().multiply(1.0, 0.0, 1.0);
+        Vec3 at = owner.position().add(look.lengthSqr() < 1.0E-4 ? Vec3.ZERO : look.normalize().scale(2.0));
         Mob body = EntityTypes.HUSK.create(level, EntitySpawnReason.MOB_SUMMONED);
         Mannequin puppet = Mannequin.create(EntityTypes.MANNEQUIN, level);
-        if (body == null || puppet == null) return;
-        body.snapTo(at.x, at.y, at.z, slain.getYRot(), 0.0F);
+        if (body == null || puppet == null) return false;
+        body.snapTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
         body.setInvisible(true);
         body.setSilent(true);
-        puppet.snapTo(at.x, at.y, at.z, slain.getYRot(), 0.0F);
+        puppet.snapTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
         puppet.setNoGravity(true);
         ((MannequinAccessor) puppet).brightestday$setImmovable(true);
         ((MannequinAccessor) puppet).brightestday$setHideDescription(true);
-        puppet.setComponent(DataComponents.PROFILE, ResolvableProfile.createUnresolved(slain.getScoreboardName()));
+        puppet.setComponent(DataComponents.PROFILE, ResolvableProfile.createUnresolved(soul.name()));
         int color = corps == null ? LanternCorps.BLACK.color() : corps.color();
-        puppet.setCustomName(Component.translatable("entity.brightestday.risen", slain.getScoreboardName()).withColor(color));
+        puppet.setCustomName(Component.translatable("entity.brightestday.risen", soul.name()).withColor(color));
         puppet.setCustomNameVisible(true);
-        if (corps == null && gear != null) equip(body, puppet, gear);
-        if (!level.addFreshEntity(body)) return;
+        if (corps == null) equip(body, puppet, soul.gear());
+        if (!level.addFreshEntity(body)) return false;
         if (!level.addFreshEntity(puppet)) {
             body.discard();
-            return;
+            return false;
         }
         puppet.addTag(PUPPET_TAG);
         puppet.setAttached(BlackThralls.MARK, BlackThralls.TINT);
@@ -205,9 +287,13 @@ public final class RisenBearers {
         Risen risen = new Risen(body, puppet, owner.getUUID(), slot, corps);
         RISEN.put(body.getUUID(), risen);
         PUPPETS.put(puppet.getUUID(), risen);
+        souls.remove(index);
+        if (souls.isEmpty()) owner.removeAttached(STORED);
+        else owner.setAttached(STORED, List.copyOf(souls));
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 1.0, at.z, 30, 0.4, 0.9, 0.4, 0.03);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.6F, 1.4F);
-        owner.sendSystemMessage(Component.translatable("message.brightestday.risen.raised", slain.getScoreboardName()).withColor(BlackColors.TEXT));
+        owner.sendSystemMessage(Component.translatable("message.brightestday.risen.raised", soul.label()).withColor(BlackColors.TEXT));
+        return true;
     }
 
     private static void tick(MinecraftServer server) {
@@ -370,11 +456,8 @@ public final class RisenBearers {
     }
 
     private static Gear snapshot(ServerPlayer player) {
-        Map<EquipmentSlot, ItemStack> armor = new HashMap<>();
-        for (EquipmentSlot slot : ARMOR) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (!stack.isEmpty()) armor.put(slot, stack.copy());
-        }
+        List<ItemStack> armor = new ArrayList<>();
+        for (EquipmentSlot slot : ARMOR) armor.add(player.getItemBySlot(slot).copy());
         ItemStack best = ItemStack.EMPTY;
         double bestDamage = 0.0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
@@ -404,10 +487,12 @@ public final class RisenBearers {
     private static void equip(Mob body, Mannequin puppet, Gear gear) {
         double armor = 0.0;
         double toughness = 0.0;
-        for (Map.Entry<EquipmentSlot, ItemStack> entry : gear.armor().entrySet()) {
-            puppet.setItemSlot(entry.getKey(), entry.getValue().copy());
-            armor += sum(entry.getValue(), entry.getKey(), Attributes.ARMOR);
-            toughness += sum(entry.getValue(), entry.getKey(), Attributes.ARMOR_TOUGHNESS);
+        for (int i = 0; i < Math.min(ARMOR.length, gear.armor().size()); i++) {
+            ItemStack stack = gear.armor().get(i);
+            if (stack.isEmpty()) continue;
+            puppet.setItemSlot(ARMOR[i], stack.copy());
+            armor += sum(stack, ARMOR[i], Attributes.ARMOR);
+            toughness += sum(stack, ARMOR[i], Attributes.ARMOR_TOUGHNESS);
         }
         if (!gear.weapon().isEmpty()) puppet.setItemSlot(EquipmentSlot.MAINHAND, gear.weapon().copy());
         raise(body.getAttribute(Attributes.ARMOR), armor);

@@ -2,12 +2,19 @@ package dev.amble.core.forge;
 
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackForge;
-import dev.amble.core.black.DarkMatter;
+import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.items.PowerRingItem;
 import dev.amble.core.progression.CorpsCaps;
 import dev.amble.core.progression.Emotion;
 import dev.amble.core.ringpowers.LanternCorps;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +37,7 @@ import java.util.List;
 
 /**
  * The Black Lantern's forge. It borrows the Spectrum Forge's block states and hammer, but answers to no emotion:
- * it only works in the Deep Dark, away from any light but a ring's.
+ * it works anywhere, but only one may stand in the world at a time.
  */
 public class DarkMatterAnvilBlock extends SpectrumForgeBlock {
     private static final VoxelShape BASE = Block.box(2.0, 0.0, 2.0, 14.0, 4.0, 14.0);
@@ -39,6 +46,11 @@ public class DarkMatterAnvilBlock extends SpectrumForgeBlock {
     private static final VoxelShape Z_AXIS = Shapes.or(BASE, Block.box(4.0, 4.0, 3.0, 12.0, 5.0, 13.0),
             Block.box(6.0, 5.0, 4.0, 10.0, 10.0, 12.0), Block.box(3.0, 10.0, 0.0, 13.0, 16.0, 16.0));
 
+    /** Where the world's one Dark Matter Anvil stands, kept on the overworld so every dimension shares it. */
+    public static final AttachmentType<GlobalPos> PLACED = AttachmentRegistry.<GlobalPos>builder()
+            .persistent(GlobalPos.CODEC)
+            .buildAndRegister(BlackLantern.id("dark_matter_anvil"));
+
     public DarkMatterAnvilBlock(Properties properties) {
         super(Emotion.FEAR, false, BlackForge::recipes, properties);
     }
@@ -46,6 +58,37 @@ public class DarkMatterAnvilBlock extends SpectrumForgeBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(FACING).getAxis() == Direction.Axis.X ? X_AXIS : Z_AXIS;
+    }
+
+    /** Only one Dark Matter Anvil may stand in the world at a time. */
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (context.getLevel() instanceof ServerLevel level) {
+            // Refuse without giving away where the first anvil is.
+            if (existing(level.getServer()) != null) {
+                Player player = context.getPlayer();
+                if (player != null) player.sendSystemMessage(Component.translatable("message.blacklantern.anvil.unique").withColor(BlackColors.TEXT));
+                return null;
+            }
+        }
+        return super.getStateForPlacement(context);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, by, stack);
+        if (level instanceof ServerLevel server) server.getServer().overworld().setAttached(PLACED, GlobalPos.of(server.dimension(), pos.immutable()));
+    }
+
+    /** The recorded anvil, or null if none is recorded or it has since been broken. */
+    private static @Nullable GlobalPos existing(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        GlobalPos placed = overworld.getAttached(PLACED);
+        if (placed == null) return null;
+        ServerLevel level = server.getLevel(placed.dimension());
+        if (level != null && level.getBlockState(placed.pos()).getBlock() instanceof DarkMatterAnvilBlock) return placed;
+        overworld.removeAttached(PLACED);
+        return null;
     }
 
     private static ForgeRecipe recipe(BlockState state) {
@@ -67,10 +110,6 @@ public class DarkMatterAnvilBlock extends SpectrumForgeBlock {
         }
 
         ForgeRecipe recipe = recipe(state);
-        if (!player.hasInfiniteMaterials() && !DarkMatter.forgeable(level, pos)) {
-            player.sendOverlayMessage(Component.translatable("forge.brightestday.ritual.black").withColor(color));
-            return InteractionResult.SUCCESS_SERVER;
-        }
         for (ItemStack output : recipe.outputs().apply(player)) {
             if (output.getItem() instanceof PowerRingItem && !CorpsCaps.check(player, output)) return InteractionResult.SUCCESS_SERVER;
         }

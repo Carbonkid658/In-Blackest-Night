@@ -1,11 +1,9 @@
 package dev.amble.blacklantern;
 
-import com.jcraft.jorbis.Block;
 import dev.amble.core.BrightestDayComponents;
 import dev.amble.core.BrightestDayItems;
 import dev.amble.core.forge.ForgeRecipe;
 import dev.amble.core.ringpowers.LanternCorps;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 

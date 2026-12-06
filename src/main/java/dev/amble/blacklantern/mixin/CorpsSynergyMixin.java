@@ -1,5 +1,6 @@
 package dev.amble.blacklantern.mixin;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.amble.config.BrightestDayConfig;
@@ -17,12 +18,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The United Spectrum: a Black Lantern near bearers of three or more other corps is weakened, as Green is near Yellow.
+ * The United Spectrum: a Black Lantern near bearers of enough other corps (config blackUnitedSpectrum, default 4) is weakened, as Green is near Yellow.
  */
 @Mixin(CorpsSynergy.class)
 public abstract class CorpsSynergyMixin {
-    @Unique
-    private static final int UNITED_SPECTRUM = 3;
     @Unique
     private static final double EXIT_MARGIN = 1.25;
 
@@ -34,7 +33,7 @@ public abstract class CorpsSynergyMixin {
         Set<LanternCorps> united = blacklantern$nearbyCorps(player, radius);
         united.remove(LanternCorps.BLACK);
         united.remove(LanternCorps.WHITE);
-        if (united.size() < UNITED_SPECTRUM) return next;
+        if (united.size() < BlackLanternConfig.get().blackUnitedSpectrum) return next;
         List<CorpsSynergy.Influence> influences = new ArrayList<>(next.influences());
         united.forEach(other -> influences.add(new CorpsSynergy.Influence(other, false)));
         return new CorpsSynergy.State(next.hope(), next.will(), true, next.boost(), List.copyOf(influences));

@@ -18,18 +18,20 @@ public class BlackLanternConfig extends Config {
     @ValidatedInt.Restrict(min = 1, max = 100)
     public int blackCap = 6;
     @ValidatedInt.Restrict(min = 1, max = 64)
-    public int blackSculkPerShard = 8;
+    public int blackSculkPerShard = 2;
     @ValidatedDouble.Restrict(min = 4.0, max = 48.0)
     public double blackFeedRadius = 16.0;
     @ValidatedInt.Restrict(min = 20, max = 1200)
     public int blackFeedIntervalTicks = 100;
     public boolean blackFeedDrains = false;
+    @ValidatedInt.Restrict(min = 1, max = 8)
+    public int blackUnitedSpectrum = 4;
     @ValidatedInt.Restrict(min = 0, max = 1000)
     public int blackMobKillCharge = 500;
     @ValidatedInt.Restrict(min = 0, max = 5000)
-    public int blackPlayerKillCharge = 500;
-    @ValidatedInt.Restrict(min = 1, max = 1000)
-    public int blackPaidMobKills = 250;
+    public int blackPlayerKillCharge = 1000;
+    @ValidatedInt.Restrict(min = 1, max = 500)
+    public int blackPaidMobKills = 50;
     @ValidatedInt.Restrict(min = 0, max = 3600)
     public int blackKillCooldownSeconds = 120;
     @ValidatedInt.Restrict(min = 0, max = 100)
