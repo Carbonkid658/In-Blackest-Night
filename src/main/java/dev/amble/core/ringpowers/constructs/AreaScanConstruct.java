@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.core.black.BlackSouls;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
@@ -25,12 +26,6 @@ import java.util.List;
 /** Area Scan: every creature around a Black Lantern that carries an emotion glows in that emotion's colour, for the Black Lantern's eyes only. */
 public class AreaScanConstruct extends ConstructRingPower {
     private static final String ID = "area_scan";
-    private static final int USE_COST = 40;
-    private static final int CHARGE_TICKS = 10;
-    private static final int COOLDOWN_TICKS = 300;
-    private static final double RADIUS = 24.0;
-    private static final double EMPOWERED_RADIUS = 36.0;
-    private static final int GLOW_TICKS = 200;
     private static final int MAX_MARKED = 512;
 
     public AreaScanConstruct() {
@@ -39,12 +34,12 @@ public class AreaScanConstruct extends ConstructRingPower {
 
     @Override
     public int baseCost() {
-        return USE_COST;
+        return BlackLanternConfig.get().areaScanCost;
     }
 
     @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().areaScanChargeTicks;
     }
 
     @Override
@@ -56,7 +51,7 @@ public class AreaScanConstruct extends ConstructRingPower {
         ServerLevel level = player.level();
         List<Integer> ids = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
-        double radius = BlackSouls.empowered(player) ? EMPOWERED_RADIUS : RADIUS;
+        double radius = BlackSouls.empowered(player) ? BlackLanternConfig.get().areaScanEmpoweredRadius : BlackLanternConfig.get().areaScanRadius;
         for (Entity entity : level.getEntities(player, player.getBoundingBox().inflate(radius),
                 entity -> entity instanceof LivingEntity && entity.distanceToSqr(player) <= radius * radius)) {
             if (ids.size() >= MAX_MARKED) break;
@@ -66,8 +61,8 @@ public class AreaScanConstruct extends ConstructRingPower {
             colors.add(glow & 0xFFFFFF);
         }
 
-        BlackCooldowns.start(player, ID, COOLDOWN_TICKS);
-        ServerPlayNetworking.send(player, new AreaScanS2CPayload(ids, colors, GLOW_TICKS));
+        BlackCooldowns.start(player, ID, BlackLanternConfig.get().areaScanCooldownTicks);
+        ServerPlayNetworking.send(player, new AreaScanS2CPayload(ids, colors, BlackLanternConfig.get().areaScanGlowTicks));
         level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.6F, 1.6F);
         level.sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY(1.0), player.getZ(), 16, 0.6, 0.4, 0.6, 0.04);
         player.sendOverlayMessage(Component.translatable("message.blacklantern.area_scan.found", ids.size()).withColor(BlackColors.TEXT));

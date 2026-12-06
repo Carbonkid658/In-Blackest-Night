@@ -36,14 +36,6 @@ import java.util.EnumSet;
 public class HeartRipConstruct extends ConstructRingPower {
     public static final ResourceKey<DamageType> HEART_RIPPED = ResourceKey.create(Registries.DAMAGE_TYPE, BlackLantern.id("heart_ripped"));
     private static final String ID = "heart_rip";
-    private static final int CHARGE_TICKS = 8;
-    private static final double RANGE = 4.5;
-    private static final float EXECUTE_BELOW = 0.25F;
-    private static final float EXECUTE_BELOW_EMPOWERED = 0.35F;
-    private static final float DAMAGE = 8.0F;
-    private static final int WITHER_TICKS = 40;
-    private static final int WITHER_AMPLIFIER = 1;
-    private static final float PLAYER_DRAIN = 0.1F;
 
     public HeartRipConstruct() {
         super(BlackLantern.id(ID), EnumSet.of(LanternCorps.BLACK));
@@ -56,7 +48,7 @@ public class HeartRipConstruct extends ConstructRingPower {
 
     @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().heartRipChargeTicks;
     }
 
     @Override
@@ -66,7 +58,7 @@ public class HeartRipConstruct extends ConstructRingPower {
             PowerRingItem.refund(player, this.cost(radius));
             return;
         }
-        Aim aim = aim(player, RANGE);
+        Aim aim = aim(player, BlackLanternConfig.get().heartRipRange);
         if (!(aim.entity() instanceof LivingEntity victim) || !RingTargets.isTarget(player, victim)) {
             PowerRingItem.refund(player, this.cost(radius));
             player.sendOverlayMessage(Component.translatable("message.brightestday.heart_rip.no_target").withColor(black));
@@ -86,10 +78,10 @@ public class HeartRipConstruct extends ConstructRingPower {
         level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5F, 1.4F);
 
         if (victim instanceof Player target) {
-            RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
-            victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
+            RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, ((float) BlackLanternConfig.get().heartRipDamage)));
+            victim.addEffect(new MobEffectInstance(MobEffects.WITHER, BlackLanternConfig.get().heartRipWitherTicks, BlackSouls.wither(player, BlackLanternConfig.get().heartRipWitherLevel)), player);
             ItemStack ring = PowerRingItem.getWornRing(target);
-            int stolen = Math.round(PowerRingItem.getRingPower(ring) * PLAYER_DRAIN);
+            int stolen = Math.round(PowerRingItem.getRingPower(ring) * ((float) BlackLanternConfig.get().heartRipPlayerDrain));
             if (stolen > 0 && !target.hasInfiniteMaterials()) {
                 PowerRingItem.drainRing(ring, stolen);
                 if (ring == BrightestDayAttachments.getRing(target)) BrightestDayAttachments.setRing(target, ring);
@@ -98,14 +90,14 @@ public class HeartRipConstruct extends ConstructRingPower {
             return;
         }
 
-        if (victim.getHealth() < victim.getMaxHealth() * (BlackSouls.empowered(player) ? EXECUTE_BELOW_EMPOWERED : EXECUTE_BELOW)) {
+        if (victim.getHealth() < victim.getMaxHealth() * (BlackSouls.empowered(player) ? ((float) BlackLanternConfig.get().heartRipExecuteBelowEmpowered) : ((float) BlackLanternConfig.get().heartRipExecuteBelow))) {
             victim.hurtServer(level, level.damageSources().source(HEART_RIPPED, player), Float.MAX_VALUE);
             level.sendParticles(new DustParticleOptions(0x111111, 2.0F), victim.getX(), victim.getY(0.6), victim.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
             BlackLanterns.fuel(player, config.heartRipRefund);
             RingRanks.fire(player, BlackTriggers.HEART_RIP, Milestone.Context.of(victim));
             return;
         }
-        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
-        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
+        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, ((float) BlackLanternConfig.get().heartRipDamage)));
+        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, BlackLanternConfig.get().heartRipWitherTicks, BlackSouls.wither(player, BlackLanternConfig.get().heartRipWitherLevel)), player);
     }
 }

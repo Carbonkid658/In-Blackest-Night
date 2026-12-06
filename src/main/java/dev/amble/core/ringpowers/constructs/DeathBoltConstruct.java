@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.core.black.BlackSouls;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.black.BlackCooldowns;
@@ -32,13 +33,6 @@ import java.util.List;
 
 public class DeathBoltConstruct extends ConstructRingPower {
     private static final String ID = "death_bolt";
-    private static final int USE_COST = 60;
-    private static final int CHARGE_TICKS = 6;
-    private static final int COOLDOWN_TICKS = 60;
-    private static final double RANGE = 48.0;
-    private static final float DAMAGE = 6.0F;
-    private static final int WITHER_TICKS = 40;
-    private static final int WITHER_AMPLIFIER = 1;
 
     public DeathBoltConstruct() {
         super(BlackLantern.id(ID), EnumSet.of(LanternCorps.BLACK));
@@ -46,12 +40,12 @@ public class DeathBoltConstruct extends ConstructRingPower {
 
     @Override
     public int baseCost() {
-        return USE_COST;
+        return BlackLanternConfig.get().deathBoltCost;
     }
 
     @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().deathBoltChargeTicks;
     }
 
     @Override
@@ -60,11 +54,11 @@ public class DeathBoltConstruct extends ConstructRingPower {
             PowerRingItem.refund(player, this.cost(size));
             return;
         }
-        BlackCooldowns.start(player, ID, COOLDOWN_TICKS);
+        BlackCooldowns.start(player, ID, BlackLanternConfig.get().deathBoltCooldownTicks);
 
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().scale(RANGE));
+        Vec3 end = eye.add(player.getLookAngle().scale(BlackLanternConfig.get().deathBoltRange));
         HitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
         AABB area = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0);
@@ -78,8 +72,8 @@ public class DeathBoltConstruct extends ConstructRingPower {
         level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.8F, 0.6F);
         if (hit == null || !(hit.getEntity() instanceof LivingEntity victim) || !RingTargets.isTarget(player, victim)) return;
 
-        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
-        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER), player);
+        RingTargets.strike(level, victim, RingDamage.source(level, player), BlackSouls.damage(player, ((float) BlackLanternConfig.get().deathBoltDamage)));
+        victim.addEffect(new MobEffectInstance(MobEffects.WITHER, BlackLanternConfig.get().deathBoltWitherTicks, BlackLanternConfig.get().deathBoltWitherLevel), player);
         level.sendParticles(ParticleTypes.SQUID_INK, victim.getX(), victim.getY(0.6), victim.getZ(), 10, 0.2, 0.3, 0.2, 0.03);
     }
 }

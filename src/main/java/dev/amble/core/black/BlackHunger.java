@@ -83,7 +83,6 @@ public final class BlackHunger {
     private static final Set<UUID> FASTING = new HashSet<>();
     private static final Map<UUID, List<Fed>> FEEDING = new HashMap<>();
     private static final int AURA_INTERVAL = 10;
-    private static final double AURA_VIEW = 48.0;
 
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(BlackHunger::tick);
@@ -284,7 +283,7 @@ public final class BlackHunger {
                 DustParticleOptions dust = new DustParticleOptions(source.color(), 1.0F);
                 // Only Black Lanterns can see who is being fed on.
                 for (ServerPlayer viewer : level.players()) {
-                    if (!BlackLanterns.wearsBlack(viewer) || viewer.distanceToSqr(entity) > AURA_VIEW * AURA_VIEW) continue;
+                    if (!BlackLanterns.wearsBlack(viewer) || viewer.distanceToSqr(entity) > BlackLanternConfig.get().blackFeedParticleRange * BlackLanternConfig.get().blackFeedParticleRange) continue;
                     level.sendParticles(viewer, dust, false, false, entity.getX(), entity.getY(0.6), entity.getZ(),
                             3, entity.getBbWidth() * 0.4, entity.getBbHeight() * 0.3, entity.getBbWidth() * 0.4, 0.0);
                 }

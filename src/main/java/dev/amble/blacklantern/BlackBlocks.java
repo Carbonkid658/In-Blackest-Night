@@ -42,8 +42,14 @@ public final class BlackBlocks {
                     .sound(SoundType.NETHERITE_BLOCK).mapColor(MapColor.COLOR_BLACK)),
             new Item.Properties().fireResistant());
 
+    /** Creative-only Block of Dark Matter: looks the same but is unbreakable and blast-proof like bedrock. No recipe. */
+    public static final Block DEV_DARK_MATTER_BLOCK = registerBlockWithItem("dev_dark_matter_block",
+            properties -> new DarkMatterBlock(properties.strength(-1.0F, 3600000.0F).noLootTable().isValidSpawn((state, level, pos, type) -> false)
+                    .sound(SoundType.NETHERITE_BLOCK).mapColor(MapColor.COLOR_BLACK)),
+            new Item.Properties().fireResistant());
+
     public static final BlockEntityType<DarkMatterBlockEntity> DARK_MATTER_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-            BlackLantern.id("dark_matter_block"), FabricBlockEntityTypeBuilder.create(DarkMatterBlockEntity::new, DARK_MATTER_BLOCK).build());
+            BlackLantern.id("dark_matter_block"), FabricBlockEntityTypeBuilder.create(DarkMatterBlockEntity::new, DARK_MATTER_BLOCK, DEV_DARK_MATTER_BLOCK).build());
 
     /** Soul sand infused with sculk. Behaves like soul sand (slows, soul fire, soul speed, bubble columns). */
     public static final Block INFUSED_SOUL_SAND = registerBlockWithItem("infused_soul_sand", BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_SAND),

@@ -1,5 +1,6 @@
 package dev.amble.core.black;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackPowers;
 import dev.amble.config.BrightestDayConfig;
 import dev.amble.core.BrightestDayAttachments;
@@ -42,14 +43,7 @@ import java.util.UUID;
  * held down, but every hit withers the target and drains its life into the Black ring.
  */
 public final class LifeDrain {
-    private static final int HIT_INTERVAL = 5;
-    private static final float DAMAGE = 2.0F;
-    private static final int WITHER_TICKS = 60;
-    private static final int WITHER_AMPLIFIER = 0;
     private static final double PUSH = 0.04;
-    private static final int MOB_CHARGE_PER_DAMAGE = 2;
-    private static final int BEARER_DRAIN = 5;
-    private static final int COST_PER_SECOND = 10;
     private static final int SPECTRUM_DRAIN = 1;
 
     private static final Map<ServerPlayer, Integer> BEAMS = new HashMap<>();
@@ -96,7 +90,7 @@ public final class LifeDrain {
             int age = BEAMS.merge(player, 1, Integer::sum);
             boolean selected = ArmedRingPower.selectedConstruct(player).orElse(null) == BlackPowers.LIFE_DRAIN;
             boolean outOfCharge = !PowerRingItem.hasCharge(player)
-                    || drainTick && !player.hasInfiniteMaterials() && !PowerRingItem.drainWorn(player, COST_PER_SECOND);
+                    || drainTick && !player.hasInfiniteMaterials() && !PowerRingItem.drainWorn(player, BlackLanternConfig.get().lifeDrainCostPerSecond);
             if (age > BrightestDayConfig.get().beamMaxTicks || player.isRemoved() || !player.isAlive()
                     || !ArmedRingPower.isArmed(player) && !Poses.channeling(player) || !selected || outOfCharge) {
                 stop(player);
@@ -110,18 +104,18 @@ public final class LifeDrain {
             if (drainTick && target instanceof ServerPlayer victim) feast(player, victim);
             target.push(aim.look().scale(PUSH));
             if (age % 4 == 0) target.needsSync = true;
-            if (age % HIT_INTERVAL != 0) continue;
+            if (age % BlackLanternConfig.get().lifeDrainHitIntervalTicks != 0) continue;
 
             ServerLevel level = player.level();
             float before = target.getHealth();
-            RingTargets.strike(level, target, RingDamage.source(level, player), BlackSouls.damage(player, DAMAGE));
-            target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(player, WITHER_AMPLIFIER)), player);
+            RingTargets.strike(level, target, RingDamage.source(level, player), BlackSouls.damage(player, ((float) BlackLanternConfig.get().lifeDrainDamage)));
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, BlackLanternConfig.get().lifeDrainWitherTicks, BlackSouls.wither(player, BlackLanternConfig.get().lifeDrainWitherLevel)), player);
             float dealt = Math.max(0.0F, before - target.getHealth());
             level.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY(0.6), target.getZ(), 3, 0.2, 0.3, 0.2, 0.01);
             if (target instanceof Player bearer) {
-                siphon(player, bearer, BEARER_DRAIN);
+                siphon(player, bearer, BlackLanternConfig.get().lifeDrainBearerDrain);
             } else if (!BlackThralls.isBoss(target) && !BlackThralls.isUndead(target)) {
-                BlackLanterns.fuel(player, Math.round(dealt * MOB_CHARGE_PER_DAMAGE));
+                BlackLanterns.fuel(player, Math.round(dealt * BlackLanternConfig.get().lifeDrainChargePerDamage));
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.black.BlackCooldowns;
@@ -17,9 +18,6 @@ import java.util.List;
 
 public class RingSwarmConstruct extends ConstructRingPower {
     private static final String ID = "ring_swarm";
-    private static final int USE_COST = 150;
-    private static final int CHARGE_TICKS = 10;
-    private static final int COOLDOWN_TICKS = 240;
 
     public RingSwarmConstruct() {
         super(BlackLantern.id(ID), EnumSet.of(LanternCorps.BLACK));
@@ -27,12 +25,12 @@ public class RingSwarmConstruct extends ConstructRingPower {
 
     @Override
     public int baseCost() {
-        return USE_COST;
+        return BlackLanternConfig.get().swarmCost;
     }
 
     @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().swarmChargeTicks;
     }
 
     @Override
@@ -47,7 +45,7 @@ public class RingSwarmConstruct extends ConstructRingPower {
             player.sendOverlayMessage(Component.translatable("message.brightestday.ring_swarm.no_target").withColor(BlackColors.TEXT));
             return;
         }
-        BlackCooldowns.start(player, ID, COOLDOWN_TICKS);
+        BlackCooldowns.start(player, ID, BlackLanternConfig.get().swarmCooldownTicks);
         BlackSwarm.launch(player, color, targets);
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2F, 0.7F);
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.PLAYERS, 0.7F, 0.8F);

@@ -39,6 +39,7 @@
     "client.AreaScanMinecraftMixin",
     "client.ConstructMountRenderingMixin",
     "client.EntityRendererMixin",
+    "client.GlowAuraMixin",
     "client.LivingEntityRendererMixin",
     "client.PowerWheelMixin",
     "client.SpectrumScreenMixin"

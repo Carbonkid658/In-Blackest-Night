@@ -1,5 +1,6 @@
 package dev.amble.core.heart;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.BrightestDayAttachments;
@@ -35,7 +36,6 @@ public final class BlackHeart {
     private static final int BLACK = BlackColors.TEXT;
     private static final long RESET_TICKS = 20 * 60 * 5;
     private static final long DEBOUNCE_TICKS = 20;
-    private static final float WOUND_DAMAGE = 12.0F;
 
     private static final class Attempts {
         int count;
@@ -78,7 +78,7 @@ public final class BlackHeart {
                 souls(level, black, 12);
             }
             case 2 -> {
-                black.hurtServer(level, level.damageSources().magic(), WOUND_DAMAGE);
+                black.hurtServer(level, level.damageSources().magic(), ((float) BlackLanternConfig.get().heartWoundDamage));
                 black.sendSystemMessage(Component.translatable("message.brightestday.black_heart.wound").withStyle(ChatFormatting.BOLD).withColor(BLACK));
                 level.playSound(null, black.getX(), black.getY(), black.getZ(), SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 1.5F, 0.6F);
                 souls(level, black, 24);

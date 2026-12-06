@@ -1,5 +1,6 @@
 package dev.amble.core.ringpowers.constructs;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.black.BlackCooldowns;
 import dev.amble.core.black.Shroud;
@@ -10,8 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.EnumSet;
 
 public class ShroudConstruct extends ConstructRingPower {
-    private static final int USE_COST = 120;
-    private static final int CHARGE_TICKS = 8;
 
     public ShroudConstruct() {
         super(BlackLantern.id("shroud"), EnumSet.of(LanternCorps.BLACK));
@@ -19,12 +18,12 @@ public class ShroudConstruct extends ConstructRingPower {
 
     @Override
     public int baseCost() {
-        return USE_COST;
+        return BlackLanternConfig.get().shroudCost;
     }
 
     @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().shroudChargeTicks;
     }
 
     @Override

@@ -21,6 +21,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -90,6 +91,18 @@ public class BlackLanternJeiPlugin implements IModPlugin {
 
     private static List<RecipeHolder<CraftingRecipe>> crafting(HolderLookup.Provider registries) {
         List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
+        // Singleplayer: ask the built-in server, which has every recipe loaded.
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        if (server != null) {
+            for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
+                if (holder.id().identifier().getNamespace().equals(BlackLantern.MOD_ID) && holder.value() instanceof CraftingRecipe crafting) {
+                    recipes.add(new RecipeHolder<>(holder.id(), crafting));
+                }
+            }
+            BlackLantern.LOGGER.info("JEI: found {} Black Lantern crafting recipes on the singleplayer server", recipes.size());
+            if (!recipes.isEmpty()) return recipes;
+        }
+        // Multiplayer: read the recipe files from the mod jar.
         RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, registries);
         // Check every root: in a dev run classes and resources live in different folders.
         List<Path> roots = FabricLoader.getInstance().getModContainer(BlackLantern.MOD_ID).map(mod -> mod.getRootPaths()).orElse(List.of());

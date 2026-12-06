@@ -1,5 +1,6 @@
 package dev.amble.core.black;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.core.items.PowerRingItem;
 import dev.amble.core.ringpowers.LanternCorps;
@@ -25,13 +26,9 @@ import java.util.UUID;
 
 public final class Shroud {
     public static final String COOLDOWN = "shroud";
-    private static final int HITS = 3;
-    private static final int EMPOWERED_HITS = 2;
-    private static final int DURATION_TICKS = 120;
-    private static final int COOLDOWN_TICKS = 300;
 
     private static final class Cloak {
-        int hits = HITS;
+        int hits = BlackLanternConfig.get().shroudHits;
         final long until;
 
         Cloak(long until) {
@@ -53,8 +50,8 @@ public final class Shroud {
     }
 
     public static void raise(ServerPlayer player) {
-        Cloak cloak = new Cloak(player.level().getGameTime() + DURATION_TICKS);
-        if (BlackSouls.empowered(player)) cloak.hits += EMPOWERED_HITS;
+        Cloak cloak = new Cloak(player.level().getGameTime() + BlackLanternConfig.get().shroudDurationTicks);
+        if (BlackSouls.empowered(player)) cloak.hits += BlackLanternConfig.get().shroudEmpoweredExtraHits;
         CLOAKS.put(player.getUUID(), cloak);
         ServerLevel level = player.level();
         level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(1.0), player.getZ(), 30, 0.6, 0.9, 0.6, 0.02);
@@ -81,7 +78,7 @@ public final class Shroud {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             if (player == null) return true;
             if (player.level().getGameTime() >= entry.getValue().until || !BlackLanterns.wearsBlack(player)) {
-                BlackCooldowns.start(player, COOLDOWN, COOLDOWN_TICKS);
+                BlackCooldowns.start(player, COOLDOWN, BlackLanternConfig.get().shroudCooldownTicks);
                 return true;
             }
             if (player.tickCount % 4 == 0) {
@@ -93,7 +90,7 @@ public final class Shroud {
 
     private static void end(ServerPlayer player, boolean broken) {
         if (CLOAKS.remove(player.getUUID()) == null) return;
-        BlackCooldowns.start(player, COOLDOWN, COOLDOWN_TICKS);
+        BlackCooldowns.start(player, COOLDOWN, BlackLanternConfig.get().shroudCooldownTicks);
         if (broken) player.sendOverlayMessage(Component.translatable("message.brightestday.shroud.broken").withColor(BlackColors.TEXT));
     }
 

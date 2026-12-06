@@ -17,6 +17,8 @@ import dev.amble.core.forge.ForgeHammer;
 import dev.amble.core.heart.BlackHeart;
 import dev.amble.core.ringpowers.LanternCorps;
 import dev.amble.blacklantern.network.AreaScanS2CPayload;
+import dev.amble.blacklantern.network.RiseHuntC2SPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -52,6 +54,7 @@ public class BlackLantern implements ModInitializer {
                         output.accept(BlackItems.DARK_MATTER);
                         output.accept(BlackItems.DARK_MATTER_INGOT);
                         output.accept(BlackBlocks.DARK_MATTER_BLOCK);
+                        output.accept(BlackBlocks.DEV_DARK_MATTER_BLOCK);
                     })
                     .build());
 
@@ -59,6 +62,8 @@ public class BlackLantern implements ModInitializer {
     public void onInitialize() {
         BlackLanternConfig.load();
         PayloadTypeRegistry.clientboundPlay().register(AreaScanS2CPayload.TYPE, AreaScanS2CPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RiseHuntC2SPayload.TYPE, RiseHuntC2SPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RiseHuntC2SPayload.TYPE, (payload, context) -> BlackThralls.toggleHunt(context.player()));
         BlackTriggers.init();
         BlackItems.init();
         BlackBlocks.init();

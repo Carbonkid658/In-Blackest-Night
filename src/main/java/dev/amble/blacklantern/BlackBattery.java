@@ -23,11 +23,6 @@ import java.util.Map;
 
 /** The Black battery's own rules: fed with ring charge and deaths instead of emotion, and lit only right after a death. */
 public final class BlackBattery {
-    private static final int OFFER_HEALTH = 20;
-    private static final long CEREMONY_WINDOW = 600L;
-    private static final int BLACK_OFFER_CHARGE = 500;
-    private static final double BLACK_DEATH_RADIUS = 8.0;
-    private static final int BLACK_KILL_HEALTH = 4;
 
 
     private static final Map<BlockPos, Long> DEATHS = new HashMap<>();
@@ -37,11 +32,11 @@ public final class BlackBattery {
     }
 
     public static InteractionResult offerCharge(ServerLevel level, WorldProgress.Battery battery, Player player) {
-        if (!PowerRingItem.consumeCharge(player, BLACK_OFFER_CHARGE)) {
-            player.sendOverlayMessage(Component.translatable("message.brightestday.battery.black_offer_empty", BLACK_OFFER_CHARGE).withColor(battery.corps().color()));
+        if (!PowerRingItem.consumeCharge(player, BlackLanternConfig.get().batteryOfferingCharge)) {
+            player.sendOverlayMessage(Component.translatable("message.brightestday.battery.black_offer_empty", BlackLanternConfig.get().batteryOfferingCharge).withColor(battery.corps().color()));
             return InteractionResult.FAIL;
         }
-        heal(level, battery, OFFER_HEALTH);
+        heal(level, battery, BlackLanternConfig.get().batteryOfferingHeal);
         level.sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY(1.0), player.getZ(), 20, 0.4, 0.6, 0.4, 0.02);
         level.playSound(null, battery.pos(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 1.2F, 0.6F);
         return InteractionResult.SUCCESS_SERVER;
@@ -56,7 +51,7 @@ public final class BlackBattery {
     public static void death(ServerLevel level, Vec3 at, @Nullable ServerPlayer killer) {
         if (level.dimension() != Level.OVERWORLD) return;
         for (WorldProgress.Battery battery : WorldProgress.get(level.getServer()).batteries()) {
-            if (battery.corps() != LanternCorps.BLACK || Vec3.atCenterOf(battery.pos()).distanceTo(at) > BLACK_DEATH_RADIUS) continue;
+            if (battery.corps() != LanternCorps.BLACK || Vec3.atCenterOf(battery.pos()).distanceTo(at) > BlackLanternConfig.get().batteryDeathRadius) continue;
             DEATHS.put(battery.pos(), level.getGameTime());
             if (!battery.lit()) {
                 level.playSound(null, battery.pos(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2.0F, 0.8F);
@@ -64,7 +59,7 @@ public final class BlackBattery {
             }
             if (killer != null && PowerRingItem.getWornCorps(killer).orElse(null) == LanternCorps.BLACK
                     && battery.health() > 0 && battery.health() < WorldProgress.Battery.MAX_HEALTH) {
-                heal(level, battery, BLACK_KILL_HEALTH);
+                heal(level, battery, BlackLanternConfig.get().batteryKillHeal);
                 level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.5, at.z, 6, 0.3, 0.3, 0.3, 0.02);
             }
         }
@@ -73,7 +68,7 @@ public final class BlackBattery {
     /** Whether something died near this battery recently enough to light it. */
     public static boolean blooded(ServerLevel level, BlockPos pos) {
         Long last = DEATHS.get(pos);
-        return last != null && level.getGameTime() - last <= CEREMONY_WINDOW;
+        return last != null && level.getGameTime() - last <= ((long) BlackLanternConfig.get().batteryCeremonyTicks);
     }
 
     /** Called when someone swears at an unlit Black battery. Returns true when it refused because nothing has died there. */

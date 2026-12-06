@@ -1,5 +1,6 @@
 package dev.amble.core.black;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.BlackLantern;
 import com.mojang.serialization.Codec;
@@ -32,16 +33,9 @@ import java.util.UUID;
 
 /**
  * The Black Lantern's answer to Red blood: a soul meter filled by kills instead of damage.
- * Once it reaches {@link #AWAKEN} the ring lends the borrowed constructs, and they stay until the meter runs dry.
+ * Once it reaches the config's soulsAwaken the ring lends the borrowed constructs, and they stay until the meter runs dry.
  */
 public final class BlackSouls {
-    public static final int MAX = 100;
-    public static final int AWAKEN = 30;
-    private static final int PER_KILL = 10;
-    private static final int PER_PLAYER_KILL = 25;
-    private static final int DRAIN_PER_SECOND = 1;
-    private static final int FIRE_COST = 1;
-    private static final long IDLE_TICKS = 20L * 60L * 5L;
 
     public static final AttachmentType<Integer> SOULS =
             AttachmentRegistry.<Integer>builder()
@@ -69,33 +63,29 @@ public final class BlackSouls {
         });
     }
 
-    /** At or above this many souls the base Black powers are empowered (half the meter). */
-    public static final int EMPOWER = MAX / 2;
-    public static final float EMPOWERED_DAMAGE = 1.5F;
-
     /** Whether the bearer's soul meter is at least half full, which buffs the base Black powers (not the borrowed ones). */
     public static boolean empowered(Player player) {
-        return get(player) >= EMPOWER && BlackLanterns.wearsBlack(player);
+        return get(player) >= BlackLanternConfig.get().soulsEmpower && BlackLanterns.wearsBlack(player);
     }
 
     public static float damage(Player player, float base) {
-        return empowered(player) ? base * EMPOWERED_DAMAGE : base;
+        return empowered(player) ? base * ((float) BlackLanternConfig.get().soulsEmpoweredDamage) : base;
     }
 
     /** Wither amplifier for a base Black power: one level higher while empowered. */
     public static int wither(Player player, int base) {
-        return empowered(player) ? base + 1 : base;
+        return empowered(player) ? base + BlackLanternConfig.get().soulsEmpoweredWither : base;
     }
 
     public static int get(Player player) {
         return player.getAttachedOrElse(SOULS, 0);
     }
 
-    /** Whether the borrowed constructs are lent right now: the meter has passed {@link #AWAKEN} and not yet run dry. */
+    /** Whether the borrowed constructs are lent right now: the meter has passed the config's soulsAwaken and not yet run dry. */
     public static boolean awake(Player player) {
         int souls = get(player);
         if (souls <= 0) return false;
-        if (souls >= AWAKEN) AWAKE.add(player.getUUID());
+        if (souls >= BlackLanternConfig.get().soulsAwaken) AWAKE.add(player.getUUID());
         return AWAKE.contains(player.getUUID());
     }
 
@@ -106,14 +96,14 @@ public final class BlackSouls {
     /** A kill by the bearer, or half a kill by one of their thralls. */
     public static void onKill(ServerPlayer player, LivingEntity victim, float share) {
         if (!BlackLanterns.wearsBlack(player)) return;
-        int gained = Math.max(1, Math.round((victim instanceof Player ? PER_PLAYER_KILL : PER_KILL) * share));
+        int gained = Math.max(1, Math.round((victim instanceof Player ? BlackLanternConfig.get().soulsPerPlayerKill : BlackLanternConfig.get().soulsPerMobKill) * share));
         LAST_FED.put(player.getUUID(), player.level().getGameTime());
-        set(player, Math.min(MAX, get(player) + gained));
+        set(player, Math.min(BlackLanternConfig.get().soulsMax, get(player) + gained));
     }
 
     public static void onFired(ServerPlayer player, RingPower<?> power) {
         if (!isBorrowed(power) || !BlackLanterns.wearsBlack(player)) return;
-        spend(player, FIRE_COST);
+        spend(player, BlackLanternConfig.get().soulsFireCost);
     }
 
     private static void spend(ServerPlayer player, int amount) {
@@ -154,12 +144,12 @@ public final class BlackSouls {
                 continue;
             }
             long fed = LAST_FED.computeIfAbsent(player.getUUID(), id -> now);
-            if (now - fed > IDLE_TICKS) {
+            if (now - fed > ((long) BlackLanternConfig.get().soulsIdleTicks)) {
                 set(player, 0);
                 shatter(player);
                 continue;
             }
-            if (awake(player) && sustaining(player)) spend(player, DRAIN_PER_SECOND);
+            if (awake(player) && sustaining(player)) spend(player, BlackLanternConfig.get().soulsDrainPerSecond);
         }
         LAST_FED.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         AWAKE.removeIf(id -> server.getPlayerList().getPlayer(id) == null);

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "blacklantern:black_battery_core"
+    "blacklantern:black_battery_core",
+    "blacklantern:dev_dark_matter_block"
   ]
 }

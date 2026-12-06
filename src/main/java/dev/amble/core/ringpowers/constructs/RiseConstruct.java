@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public class RiseConstruct extends ConstructRingPower {
-    private static final int CHARGE_TICKS = 20;
 
     public RiseConstruct() {
         super(BlackLantern.id("rise"), EnumSet.of(LanternCorps.BLACK));
@@ -34,8 +33,13 @@ public class RiseConstruct extends ConstructRingPower {
     }
 
     @Override
+    public int cooldownTicks(int size) {
+        return BlackLanternConfig.get().riseCooldownTicks;
+    }
+
+    @Override
     public int chargeTicks() {
-        return CHARGE_TICKS;
+        return BlackLanternConfig.get().riseChargeTicks;
     }
 
     /**
@@ -54,7 +58,7 @@ public class RiseConstruct extends ConstructRingPower {
 
     @Override
     public int maxSize() {
-        return 1 + RisenBearers.MAX_STORED;
+        return 1 + BlackLanternConfig.get().risenMaxStored;
     }
 
     @Override

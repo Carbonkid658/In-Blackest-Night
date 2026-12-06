@@ -1,5 +1,6 @@
 package dev.amble.blacklantern.client;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackLantern;
 import dev.amble.core.black.BlackSouls;
 import dev.amble.core.items.PowerRingItem;
@@ -37,9 +38,9 @@ public final class SoulsHud {
         int y = graphics.guiHeight() - ICON_SIZE - 3;
         int barX = x + ICON_SIZE + 2;
         int soulsX = barX + BAR_WIDTH + 1 + CorpsSynergy.get(player).influences().size();
-        int soulsFilled = Math.max(1, Math.round(ICON_SIZE * souls / (float) BlackSouls.MAX));
-        int awakenY = y + ICON_SIZE - Math.round(ICON_SIZE * BlackSouls.AWAKEN / (float) BlackSouls.MAX);
-        int soulsColor = souls < BlackSouls.AWAKEN ? ARGB.color(140, SOULS_COLOR) : SOULS_COLOR;
+        int soulsFilled = Math.max(1, Math.round(ICON_SIZE * souls / (float) BlackLanternConfig.get().soulsMax));
+        int awakenY = y + ICON_SIZE - Math.round(ICON_SIZE * BlackLanternConfig.get().soulsAwaken / (float) BlackLanternConfig.get().soulsMax);
+        int soulsColor = souls < BlackLanternConfig.get().soulsAwaken ? ARGB.color(140, SOULS_COLOR) : SOULS_COLOR;
         graphics.fill(soulsX, y, soulsX + BAR_WIDTH, y + ICON_SIZE, 0x80000000);
         graphics.fill(soulsX, y + ICON_SIZE - soulsFilled, soulsX + BAR_WIDTH, y + ICON_SIZE, soulsColor);
         graphics.fill(soulsX, awakenY, soulsX + BAR_WIDTH, awakenY + 1, 0xFFB8B8C8);

@@ -44,14 +44,8 @@ import java.util.UUID;
 
 public final class BlackLanterns {
     private static final int BLACK = BlackColors.TEXT;
-    private static final float WHITE_DAMAGE = 2.0F;
-    private static final float BLUE_DAMAGE = 1.5F;
-    private static final float REVIVE_HEALTH = 6.0F;
-    private static final long DAY_TICKS = 12000L;
     private static final long PROVOKE_TICKS = 600L;
-    private static final double KINSHIP_RANGE = 24.0;
     private static final float WEAKENED_THRALL_DAMAGE = 0.5F;
-    private static final int GRAVE_HUNGER_STEAL = 5;
     private static final long GRAVE_HUNGER_LOCKOUT = 10L;
 
     public static final AttachmentType<Long> REVIVED =
@@ -118,8 +112,8 @@ public final class BlackLanterns {
         }
         if (!(victim instanceof Player player) || !wearsBlack(player) || !(source.getEntity() instanceof Player attacker) || attacker == victim) return amount;
         return switch (PowerRingItem.getWornCorps(attacker).orElse(LanternCorps.BLACK)) {
-            case WHITE -> amount * WHITE_DAMAGE;
-            case BLUE -> amount * BLUE_DAMAGE;
+            case WHITE -> BlackLanternConfig.get().blackWhiteWeakness ? amount * BlackLanternConfig.get().blackWhiteDamagePercent / 100.0F : amount;
+            case BLUE -> BlackLanternConfig.get().blackBlueWeakness ? amount * BlackLanternConfig.get().blackBlueDamagePercent / 100.0F : amount;
             default -> amount;
         };
     }
@@ -140,7 +134,7 @@ public final class BlackLanterns {
         Long last = fed.get(bearer.getUUID());
         if (last != null && now - last < GRAVE_HUNGER_LOCKOUT) return;
         fed.put(bearer.getUUID(), now);
-        LifeDrain.siphon(black, bearer, GRAVE_HUNGER_STEAL);
+        LifeDrain.siphon(black, bearer, BlackLanternConfig.get().blackGraveHungerSteal);
     }
 
     public static boolean ignores(Mob mob, @Nullable LivingEntity target) {
@@ -156,15 +150,16 @@ public final class BlackLanterns {
         if (!(entity instanceof ServerPlayer player) || !wearsBlack(player) || player.hasInfiniteMaterials()) return true;
         if (source.is(BlackHeart.SOUL_TORN) || source.is(DamageTypes.GENERIC_KILL)) return true;
         ServerLevel level = player.level();
-        long day = level.getOverworldClockTime() / DAY_TICKS;
+        // Cheat death cooldown: REVIVED holds the game time of the last revive.
+        long now = level.getServer().overworld().getGameTime();
         Long last = player.getAttached(REVIVED);
-        if (last != null && last == day) return true;
+        if (last != null && now >= last && now - last < BlackLanternConfig.get().blackCheatDeathCooldownSeconds * 20L) return true;
         if (CorpsSynergy.weakenedByHope(player)) return true;
         int percent = RingRanks.rank(player, LanternCorps.BLACK) * BlackLanternConfig.get().blackCheatDeathPercentPerRank;
         if (player.getRandom().nextInt(100) >= percent) return true;
 
-        player.setAttached(REVIVED, day);
-        player.setHealth(REVIVE_HEALTH);
+        player.setAttached(REVIVED, now);
+        player.setHealth(((float) BlackLanternConfig.get().blackReviveHealth));
         player.clearFire();
         level.sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY(1.0), player.getZ(), 60, 0.5, 0.9, 0.5, 0.05);
         level.sendParticles(ParticleTypes.SOUL, player.getX(), player.getY(1.0), player.getZ(), 20, 0.4, 0.8, 0.4, 0.05);
@@ -239,7 +234,7 @@ public final class BlackLanterns {
         PROVOKED.values().removeIf(Map::isEmpty);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!isBlack(player)) continue;
-            for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(KINSHIP_RANGE),
+            for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(BlackLanternConfig.get().blackKinshipRange),
                     mob -> mob.getTarget() == player && ignores(mob, player))) {
                 mob.setTarget(null);
             }

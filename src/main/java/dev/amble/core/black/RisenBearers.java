@@ -1,5 +1,6 @@
 package dev.amble.core.black;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.blacklantern.BlackColors;
 import dev.amble.blacklantern.mixin.CrystalManagerInvoker;
 import dev.amble.core.attacks.projectile.CrystalManager;
@@ -58,6 +59,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.core.BlockPos;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,22 +71,7 @@ import java.util.UUID;
 public final class RisenBearers {
     public static final String PUPPET_TAG = "brightestday_risen";
     private static final String RINGLESS = "none";
-    private static final int MAX_RINGLESS = 3;
-    private static final int POWER_INTERVAL = 120;
     /** The Star Sapphire crystal prison waits 5 seconds longer than the other Risen powers. */
-    private static final int PRISON_INTERVAL = POWER_INTERVAL + 100;
-    private static final double RED_RANGE = 8.0;
-    private static final int RED_TICKS = 160;
-    private static final double WHIP_RANGE = 8.0;
-    private static final float WHIP_DAMAGE = 5.0F;
-    private static final double DISC_RANGE = 16.0;
-    private static final float DISC_DAMAGE = 4.0F;
-    private static final double HOPE_RANGE = 12.0;
-    private static final float HOPE_HEAL = 4.0F;
-    private static final double HOARD_RANGE = 8.0;
-    private static final double BLINK_MIN = 4.0;
-    private static final double BLINK_HOME = 20.0;
-    private static final double PRISON_RANGE = 12.0;
 
     private static final class Risen {
         final Mob body;
@@ -93,6 +80,8 @@ public final class RisenBearers {
         final String slot;
         final @Nullable LanternCorps corps;
         long readyAt;
+        @Nullable StoredSoul soul;
+        boolean flying;
 
         Risen(Mob body, Mannequin puppet, UUID owner, String slot, @Nullable LanternCorps corps) {
             this.body = body;
@@ -145,8 +134,17 @@ public final class RisenBearers {
         }
     }
 
-    public static final int MAX_STORED = 9;
     private static final int RINGLESS_COLOR = 0xAAAAAA;
+    /** On a flying risen ring bearer's puppet: its corps colour, synced so clients can draw the glow and contrail. */
+    public static final AttachmentType<Integer> FLYING =
+            AttachmentRegistry.<Integer>builder()
+                    .syncWith(ByteBufCodecs.INT, AttachmentSyncPredicate.all())
+                    .buildAndRegister(BlackLantern.id("risen_flying"));
+
+    public static @Nullable Integer flyingColor(Entity entity) {
+        return entity.getAttached(FLYING);
+    }
+
     public static final AttachmentType<List<StoredSoul>> STORED =
             AttachmentRegistry.<List<StoredSoul>>builder()
                     .initializer(List::of)
@@ -214,10 +212,6 @@ public final class RisenBearers {
         if (risen != null) risen.puppet.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
     }
 
-    public static boolean isPuppet(Entity entity) {
-        return PUPPETS.containsKey(entity.getUUID());
-    }
-
     /** A Black Lantern at max rank killed a player: their soul is stored in the ring, to be summoned later with Rise. */
     public static void rise(ServerPlayer owner, ServerPlayer slain) {
         if (RingRanks.rank(owner, LanternCorps.BLACK) < RingRanks.MAX_RANK) return;
@@ -230,7 +224,7 @@ public final class RisenBearers {
         List<StoredSoul> souls = new ArrayList<>(stored(owner));
         souls.removeIf(old -> old.name().equals(soul.name()));
         souls.add(soul);
-        while (souls.size() > MAX_STORED) souls.removeFirst();
+        while (souls.size() > BlackLanternConfig.get().risenMaxStored) souls.removeFirst();
         owner.setAttached(STORED, List.copyOf(souls));
 
         ServerLevel level = owner.level();
@@ -238,6 +232,41 @@ public final class RisenBearers {
         if (slain.level() == level) level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 1.0, at.z, 20, 0.3, 0.8, 0.3, 0.03);
         level.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
         owner.sendSystemMessage(Component.translatable("message.blacklantern.risen.stored", soul.label()).withColor(BlackColors.TEXT));
+    }
+
+    /** The corps of a risen bearer's invisible body, or null if the mob is not a risen bearer (or is ringless). */
+    public static @Nullable LanternCorps corps(Entity entity) {
+        Risen risen = RISEN.get(entity.getUUID());
+        return risen == null ? null : risen.corps;
+    }
+
+    /** Whether this entity is a risen bearer's visible puppet (never a valid target). */
+    public static boolean isPuppet(Entity entity) {
+        return PUPPETS.containsKey(entity.getUUID()) || entity.entityTags().contains(PUPPET_TAG);
+    }
+
+    /** Sends a risen bearer back into its owner's ring: the soul is stored again and the body and puppet vanish. */
+    public static void recall(Mob body, ServerPlayer owner) {
+        Risen risen = RISEN.get(body.getUUID());
+        if (risen == null) {
+            body.discard();
+            return;
+        }
+        RISEN.remove(body.getUUID());
+        PUPPETS.remove(risen.puppet.getUUID());
+        if (risen.soul != null) {
+            List<StoredSoul> souls = new ArrayList<>(stored(owner));
+            souls.add(risen.soul);
+            while (souls.size() > BlackLanternConfig.get().risenMaxStored) souls.removeFirst();
+            owner.setAttached(STORED, List.copyOf(souls));
+            owner.sendSystemMessage(Component.translatable("message.blacklantern.risen.returned", risen.soul.label()).withColor(BlackColors.TEXT));
+        }
+        if (body.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SOUL, body.getX(), body.getY(1.0), body.getZ(), 20, 0.3, 0.6, 0.3, 0.04);
+            level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 0.8F, 0.8F);
+        }
+        risen.puppet.discard();
+        body.discard();
     }
 
     /** Summons the stored soul at the given index beside the owner. Returns false if there is no such soul. */
@@ -248,7 +277,7 @@ public final class RisenBearers {
         LanternCorps corps = soul.lanternCorps();
         String slot = corps == null ? RINGLESS : corps.getSerializedName();
         long same = RISEN.values().stream().filter(old -> old.owner.equals(owner.getUUID()) && old.slot.equals(slot)).count();
-        int limit = slot.equals(RINGLESS) ? MAX_RINGLESS : 1;
+        int limit = slot.equals(RINGLESS) ? BlackLanternConfig.get().risenMaxRingless : 1;
         for (Risen old : new ArrayList<>(RISEN.values())) {
             if (same < limit) break;
             if (old.owner.equals(owner.getUUID()) && old.slot.equals(slot)) {
@@ -266,6 +295,11 @@ public final class RisenBearers {
         body.snapTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
         body.setInvisible(true);
         body.setSilent(true);
+        var maxHealth = body.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.setBaseValue(BlackLanternConfig.get().risenHealth);
+        var speed = body.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) speed.setBaseValue(speed.getBaseValue() * BlackLanternConfig.get().risenSpeed);
+        body.setHealth(body.getMaxHealth());
         puppet.snapTo(at.x, at.y, at.z, owner.getYRot(), 0.0F);
         puppet.setNoGravity(true);
         ((MannequinAccessor) puppet).brightestday$setImmovable(true);
@@ -285,6 +319,7 @@ public final class RisenBearers {
         BlackThralls.claim(owner, body, true);
 
         Risen risen = new Risen(body, puppet, owner.getUUID(), slot, corps);
+        risen.soul = soul;
         RISEN.put(body.getUUID(), risen);
         PUPPETS.put(puppet.getUUID(), risen);
         souls.remove(index);
@@ -305,14 +340,79 @@ public final class RisenBearers {
                 remove(risen);
                 continue;
             }
-            follow(risen);
             ServerPlayer owner = server.getPlayerList().getPlayer(risen.owner);
+            if (risen.corps != null && BlackLanternConfig.get().risenFlight) fly(risen, owner);
+            follow(risen);
             if (owner == null || risen.corps == null) continue;
             if (risen.corps == LanternCorps.ORANGE && server.getTickCount() % 20 == 0) hoard(risen, owner);
             long now = body.level().getGameTime();
             if (now < risen.readyAt) continue;
-            if (power(risen, owner)) risen.readyAt = now + (risen.corps == LanternCorps.STAR_SAPPHIRE ? PRISON_INTERVAL : POWER_INTERVAL);
+            if (power(risen, owner)) risen.readyAt = now + (risen.corps == LanternCorps.STAR_SAPPHIRE ? BlackLanternConfig.get().risenPowerIntervalTicks + BlackLanternConfig.get().risenSapphireExtraTicks : BlackLanternConfig.get().risenPowerIntervalTicks);
         }
+    }
+
+    /**
+     * Ring-bearer risen fly like a player: they take off when their target or owner is above them or far away,
+     * steer straight at it, hover when close, and land once the goal is on the ground near them.
+     */
+    private static void fly(Risen risen, @Nullable ServerPlayer owner) {
+        Mob body = risen.body;
+        LivingEntity target = body.getTarget();
+        Vec3 goal;
+        double stopAt;
+        if (target != null && target.isAlive() && target.level() == body.level()) {
+            goal = target.position().add(0.0, target.getBbHeight() * 0.3, 0.0);
+            stopAt = 1.2;
+        } else if (owner != null && owner.level() == body.level()) {
+            goal = owner.position().add(0.0, 1.0, 0.0);
+            stopAt = 3.0;
+        } else {
+            land(risen);
+            return;
+        }
+        Vec3 to = goal.subtract(body.position());
+        double horizontal = Math.sqrt(to.x * to.x + to.z * to.z);
+        boolean groundNear = groundBelow(body, 2);
+        if (!risen.flying) {
+            if (to.y > 1.6 || horizontal > 12.0 || !groundBelow(body, 4) && !body.onGround()) risen.flying = true;
+            else return;
+        } else if (to.y < 1.0 && to.y > -1.5 && horizontal < 4.0 && groundNear) {
+            land(risen);
+            return;
+        }
+        body.setNoGravity(true);
+        body.resetFallDistance();
+        body.getNavigation().stop();
+        if (BlackLanternConfig.get().risenFlightGlow && risen.corps != null && risen.puppet.getAttached(FLYING) == null) {
+            risen.puppet.setAttached(FLYING, risen.corps.color());
+        }
+        double speed = BlackLanternConfig.get().risenFlySpeed;
+        Vec3 wanted = to.length() > stopAt ? to.normalize().scale(speed) : Vec3.ZERO;
+        body.setDeltaMovement(body.getDeltaMovement().lerp(wanted, 0.3));
+        if (horizontal > 0.1) {
+            float yaw = (float) (Math.toDegrees(Math.atan2(to.z, to.x)) - 90.0);
+            body.setYRot(yaw);
+            body.setYBodyRot(yaw);
+            body.setYHeadRot(yaw);
+        }
+        body.needsSync = true;
+    }
+
+    private static void land(Risen risen) {
+        if (!risen.flying) return;
+        risen.flying = false;
+        risen.puppet.removeAttached(FLYING);
+        risen.body.setNoGravity(false);
+        risen.body.resetFallDistance();
+    }
+
+    private static boolean groundBelow(Mob body, int depth) {
+        BlockPos.MutableBlockPos pos = body.blockPosition().mutable();
+        for (int i = 0; i <= depth; i++) {
+            if (!body.level().getBlockState(pos).getCollisionShape(body.level(), pos).isEmpty()) return true;
+            pos.move(0, -1, 0);
+        }
+        return false;
     }
 
     private static void follow(Risen risen) {
@@ -347,33 +447,33 @@ public final class RisenBearers {
         return switch (risen.corps) {
             case RED -> {
                 if (target == null) yield false;
-                body.addEffect(new MobEffectInstance(MobEffects.STRENGTH, RED_TICKS, 0));
-                for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(RED_RANGE), BlackLanterns::wearsBlack)) {
-                    player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, RED_TICKS, 0));
+                body.addEffect(new MobEffectInstance(MobEffects.STRENGTH, BlackLanternConfig.get().risenRedStrengthTicks, 0));
+                for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(BlackLanternConfig.get().risenRedRange), BlackLanterns::wearsBlack)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, BlackLanternConfig.get().risenRedStrengthTicks, 0));
                 }
-                send(body, new NovaS2CPayload(body.position().add(0.0, 1.0, 0.0), (float) RED_RANGE, color));
+                send(body, new NovaS2CPayload(body.position().add(0.0, 1.0, 0.0), (float) BlackLanternConfig.get().risenRedRange, color));
                 level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.6F, 1.4F);
                 yield true;
             }
             case YELLOW -> {
-                if (target == null || body.distanceTo(target) > WHIP_RANGE) yield false;
+                if (target == null || body.distanceTo(target) > BlackLanternConfig.get().risenYellowRange) yield false;
                 bolt(risen, target, true, color);
-                target.hurtServer(level, level.damageSources().mobAttack(body), WHIP_DAMAGE);
+                target.hurtServer(level, level.damageSources().mobAttack(body), ((float) BlackLanternConfig.get().risenYellowDamage));
                 target.push(body.position().subtract(target.position()).normalize().scale(0.6));
                 target.needsSync = true;
                 yield true;
             }
             case GREEN -> {
-                if (target == null || body.distanceTo(target) > DISC_RANGE || !body.hasLineOfSight(target)) yield false;
+                if (target == null || body.distanceTo(target) > BlackLanternConfig.get().risenGreenRange || !body.hasLineOfSight(target)) yield false;
                 throwDisc(risen, target, color);
                 level.playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 0.6F, 1.4F);
                 yield true;
             }
             case BLUE -> {
                 boolean healed = false;
-                for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(HOPE_RANGE),
+                for (Player player : level.getEntitiesOfClass(Player.class, body.getBoundingBox().inflate(BlackLanternConfig.get().risenBlueRange),
                         player -> BlackLanterns.wearsBlack(player) && player.getHealth() < player.getMaxHealth())) {
-                    player.heal(HOPE_HEAL);
+                    player.heal(((float) BlackLanternConfig.get().risenBlueHeal));
                     bolt(risen, player, false, color);
                     send(body, new NovaS2CPayload(player.position().add(0.0, 1.0, 0.0), 1.5F, color));
                     healed = true;
@@ -381,17 +481,27 @@ public final class RisenBearers {
                 yield healed;
             }
             case INDIGO -> {
-                if (body.distanceTo(owner) > BLINK_HOME) {
+                if (body.distanceTo(owner) > BlackLanternConfig.get().risenIndigoBlinkHome) {
                     blink(level, body, owner.position(), color);
                     yield true;
                 }
-                if (target == null || body.distanceTo(target) < BLINK_MIN) yield false;
+                if (target == null) yield false;
+                // Grab one of the owner's minions and throw it at whoever this risen is fighting.
+                Mob minion = BlackThralls.minionToSend(owner, body, target);
+                if (minion != null) {
+                    bolt(risen, minion, false, color);
+                    Vec3 beside = target.position().add(target.getLookAngle().scale(-1.5).multiply(1.0, 0.0, 1.0));
+                    blink(level, minion, beside, color);
+                    BlackThralls.sic(minion, target);
+                    yield true;
+                }
+                if (body.distanceTo(target) < BlackLanternConfig.get().risenIndigoBlinkMin) yield false;
                 Vec3 beside = target.position().add(target.getLookAngle().scale(-1.5).multiply(1.0, 0.0, 1.0));
                 blink(level, body, beside, color);
                 yield true;
             }
             case STAR_SAPPHIRE -> {
-                if (target == null || body.distanceTo(target) > PRISON_RANGE || CrystalManager.isEncased(target)) yield false;
+                if (target == null || body.distanceTo(target) > BlackLanternConfig.get().risenSapphireRange || CrystalManager.isEncased(target)) yield false;
                 bolt(risen, target, false, color);
                 CrystalManagerInvoker.blacklantern$encase(target, color);
                 yield true;
@@ -404,11 +514,11 @@ public final class RisenBearers {
         Mob body = risen.body;
         if (owner.level() != body.level()) return;
         ServerLevel level = (ServerLevel) body.level();
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(HOARD_RANGE))) {
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(BlackLanternConfig.get().risenOrangeRange))) {
             item.setPos(owner.getX(), owner.getY() + 0.5, owner.getZ());
             item.setNoPickUpDelay();
         }
-        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, body.getBoundingBox().inflate(HOARD_RANGE))) {
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, body.getBoundingBox().inflate(BlackLanternConfig.get().risenOrangeRange))) {
             orb.setPos(owner.getX(), owner.getY() + 0.5, owner.getZ());
         }
     }
@@ -449,7 +559,7 @@ public final class RisenBearers {
             disc.pos = hit ? aim : disc.pos.add(dir.scale(DISC_SPEED));
             send(disc.body, new DiscS2CPayload(disc.id, disc.color, disc.pos, dir, !(hit || gone)));
             if (hit && disc.body.level() instanceof ServerLevel level) {
-                disc.target.hurtServer(level, level.damageSources().mobAttack(disc.body), DISC_DAMAGE);
+                disc.target.hurtServer(level, level.damageSources().mobAttack(disc.body), ((float) BlackLanternConfig.get().risenGreenDamage));
             }
             if (hit || gone) it.remove();
         }

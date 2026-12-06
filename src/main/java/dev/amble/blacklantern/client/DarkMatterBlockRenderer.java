@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.EndPortalRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 /** Copy of the vanilla End Gateway cube, without the beam: a full block drawn with the gateway shader. */
@@ -21,7 +20,7 @@ public class DarkMatterBlockRenderer extends AbstractEndPortalRenderer<DarkMatte
 
     @Override
     public void submit(EndPortalRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        submitCube(state.facesToShow, RenderTypes.endGateway(), poseStack, submitNodeCollector);
+        submitCube(state.facesToShow, DarkMatterShader.RENDER_TYPE, poseStack, submitNodeCollector);
     }
 
     @Override

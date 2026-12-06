@@ -1,5 +1,6 @@
 package dev.amble.core.black;
 
+import dev.amble.blacklantern.BlackLanternConfig;
 import dev.amble.config.BrightestDayConfig;
 import dev.amble.core.attacks.projectile.ProjectileTargeting;
 import dev.amble.core.networking.payloads.s2c.SwarmS2CPayload;
@@ -36,9 +37,6 @@ import java.util.List;
  * visuals, so volley ids start high to never collide with the base mod's own volleys on the client.
  */
 public final class BlackSwarm {
-    public static final int DARTS = 5;
-    private static final int WITHER_TICKS = 60;
-    private static final double RETARGET_RANGE = 10.0;
     private static final int MAX_AGE = 40;
     private static final int FAN_TICKS = 4;
     private static final double LAUNCH_SPEED = 0.45;
@@ -125,10 +123,10 @@ public final class BlackSwarm {
         Vec3 up = side.cross(look).normalize();
         Vec3 origin = ProjectileTargeting.hand(player);
 
-        List<Dart> darts = new ArrayList<>(DARTS);
+        List<Dart> darts = new ArrayList<>(BlackLanternConfig.get().swarmDarts);
         float offset = player.getRandom().nextFloat() * Mth.TWO_PI;
-        for (int i = 0; i < DARTS; i++) {
-            double angle = offset + (double) i / DARTS * Mth.TWO_PI;
+        for (int i = 0; i < BlackLanternConfig.get().swarmDarts; i++) {
+            double angle = offset + (double) i / BlackLanternConfig.get().swarmDarts * Mth.TWO_PI;
             Vec3 fan = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle) * 0.7 + 0.3));
             Vec3 velocity = look.scale(LAUNCH_SPEED).add(fan.normalize().scale(FAN_SPEED));
             darts.add(new Dart(origin, velocity, targets.isEmpty() ? null : targets.get(i % targets.size())));
@@ -171,8 +169,8 @@ public final class BlackSwarm {
 
     private static @Nullable LivingEntity nearest(ServerPlayer owner, Vec3 from) {
         LivingEntity best = null;
-        double bestDistance = RETARGET_RANGE * RETARGET_RANGE;
-        for (Entity entity : owner.level().getEntities(owner, new AABB(from, from).inflate(RETARGET_RANGE), entity -> prey(owner, entity))) {
+        double bestDistance = BlackLanternConfig.get().swarmRetargetRange * BlackLanternConfig.get().swarmRetargetRange;
+        for (Entity entity : owner.level().getEntities(owner, new AABB(from, from).inflate(BlackLanternConfig.get().swarmRetargetRange), entity -> prey(owner, entity))) {
             double distance = entity.getBoundingBox().getCenter().distanceToSqr(from);
             if (distance > bestDistance) continue;
             best = (LivingEntity) entity;
@@ -224,7 +222,7 @@ public final class BlackSwarm {
             dart.position = hit.getBoundingBox().getCenter();
             Vec3 push = dart.velocity.normalize().scale(config.swarmKnockback).add(0.0, LIFT, 0.0);
             ProjectileTargeting.strike(owner, hit, BlackSouls.damage(owner, config.swarmDamage), push);
-            hit.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, BlackSouls.wither(owner, 0)), owner);
+            hit.addEffect(new MobEffectInstance(MobEffects.WITHER, BlackLanternConfig.get().swarmWitherTicks, BlackSouls.wither(owner, 0)), owner);
             level.sendParticles(ParticleTypes.SQUID_INK, dart.position.x, dart.position.y, dart.position.z, 6, 0.2, 0.2, 0.2, 0.02);
             pop(level, dart.position);
             return true;
