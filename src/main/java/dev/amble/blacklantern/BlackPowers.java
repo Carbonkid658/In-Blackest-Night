@@ -10,7 +10,7 @@ import dev.amble.core.ringpowers.constructs.RiseConstruct;
 import dev.amble.core.ringpowers.constructs.ShroudConstruct;
 
 public final class BlackPowers {
-    public static final RiseConstruct RISE = RingPowerRegistry.register(new RiseConstruct());
+//    public static final RiseConstruct RISE = RingPowerRegistry.register(new RiseConstruct());
     public static final HeartRipConstruct HEART_RIP = RingPowerRegistry.register(new HeartRipConstruct());
     public static final LifeDrainConstruct LIFE_DRAIN = RingPowerRegistry.register(new LifeDrainConstruct());
     public static final DeathBoltConstruct DEATH_BOLT = RingPowerRegistry.register(new DeathBoltConstruct());

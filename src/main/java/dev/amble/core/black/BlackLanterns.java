@@ -188,7 +188,7 @@ public final class BlackLanterns {
         if (!byThrall) BlackSouls.onKill(killer, victim, 1.0F);
         if (victim instanceof ServerPlayer slain && slain != killer) {
             bearerKill(killer, slain);
-            RisenBearers.rise(killer, slain);
+//            RisenBearers.rise(killer, slain);
         }
     }
 

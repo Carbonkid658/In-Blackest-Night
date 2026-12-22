@@ -34,20 +34,20 @@ public final class BlackMilestones {
 
     public static void init() {
         LanternCorps black = LanternCorps.BLACK;
-        pool(black, 2, "black_raise", 25, BlackTriggers.RAISE, always());
+//        pool(black, 2, "black_raise", 25, BlackTriggers.RAISE, always());
         pool(black, 2, "black_heart_rip", 5, BlackTriggers.HEART_RIP, always());
         pool(black, 2, "black_feed_charge", 1000, BlackTriggers.FEED_CHARGE, always());
         pool(black, 2, "black_night_hunt", 10, Trigger.KILL, (player, context) -> hostile().test(player, context) && player.level().isDarkOutside());
 
         versus(black, 3, "black_reaper", 3, Trigger.KILL, bearer(), Milestone.Mode.ACCUMULATE,
                 "black_grave_hunt", GRAVE_EACH * 2, Trigger.KILL, BlackMilestones::graveHunt);
-        keep(black, 3, "black_legion", LEGION_SECONDS, (player, context) -> BlackThralls.count(player) >= 4);
+//        keep(black, 3, "black_legion", LEGION_SECONDS, (player, context) -> BlackThralls.count(player) >= 4);
         pool(black, 3, "black_spectrum_feast", 1, BlackTriggers.FEED_ALL, always());
-        pool(black, 3, "black_thrall_kills", 25, BlackTriggers.THRALL_KILL, always());
+//        pool(black, 3, "black_thrall_kills", 25, BlackTriggers.THRALL_KILL, always());
 
         versus(black, 4, "black_blackest_night", BLACKEST_NIGHT_CORPS, BlackTriggers.BEARER_KILL, always(), Milestone.Mode.DISTINCT,
                 "black_human_reaper", 20, Trigger.KILL, BlackMilestones::human);
-        pool(black, 4, "black_army", 1, Trigger.SECOND, (player, context) -> BlackThralls.count(player) >= 6 && BlackLanterns.full(player));
+//        pool(black, 4, "black_army", 1, Trigger.SECOND, (player, context) -> BlackThralls.count(player) >= 6 && BlackLanterns.full(player));
         pool(black, 4, "black_guardians", 15, BlackTriggers.GUARDIAN_KILL, always());
         pool(black, 4, "black_warden", 1, Trigger.KILL, type(EntityTypes.WARDEN));
     }

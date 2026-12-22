@@ -11,7 +11,7 @@ public class BlackLanternClient implements ClientModInitializer {
     public void onInitializeClient() {
         SoulsHud.init();
         AreaScanClient.init();
-        RiseHuntClient.init();
+//        RiseHuntClient.init();
         RisenTrailClient.init();
         RiseConstruct.localPlayer = () -> Minecraft.getInstance().player;
         BlockEntityRendererRegistry.register(BlackBlocks.DARK_MATTER_BLOCK_ENTITY, DarkMatterBlockRenderer::new);

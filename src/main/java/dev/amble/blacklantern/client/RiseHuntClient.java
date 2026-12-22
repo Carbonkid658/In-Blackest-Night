@@ -16,7 +16,7 @@ public final class RiseHuntClient {
     private static void tick(Minecraft minecraft) {
         if (minecraft.player == null || minecraft.gui.screen() != null) return;
         if (!ArmedRingPower.isArmed(minecraft.player)) return;
-        if (ArmedRingPower.selectedConstruct(minecraft.player).orElse(null) != BlackPowers.RISE) return;
+//        if (ArmedRingPower.selectedConstruct(minecraft.player).orElse(null) != BlackPowers.RISE) return;
         while (minecraft.options.keyPickItem.consumeClick()) ClientPlayNetworking.send(RiseHuntC2SPayload.INSTANCE);
     }
 

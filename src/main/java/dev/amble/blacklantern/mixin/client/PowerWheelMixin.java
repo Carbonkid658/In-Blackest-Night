@@ -38,7 +38,7 @@ public abstract class PowerWheelMixin {
     private static void blacklantern$icon(RingPower<?> power, CallbackInfoReturnable<ItemStack> cir) {
         if (blacklantern$icons == null) {
             blacklantern$icons = Map.of(
-                    BlackPowers.RISE, Items.SKELETON_SKULL,
+//                    BlackPowers.RISE, Items.SKELETON_SKULL,
                     BlackPowers.HEART_RIP, Items.FERMENTED_SPIDER_EYE,
                     BlackPowers.AREA_SCAN, Items.SPYGLASS,
                     BlackPowers.LIFE_DRAIN, Items.GHAST_TEAR,
